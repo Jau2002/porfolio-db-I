@@ -1,0 +1,104 @@
+---
+/** Portada de capítulo: lista corta de sus subsecciones, estilo Apple Notes. */
+import { CHAPTERS } from '../../../data/chapters';
+import { BLOCKS } from '../../../data/types';
+import { splitSections, sectionUrl, chapterCoverUrl } from '../../../lib/sections';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { inline, plain, type InlineCtx } from '../../../lib/inline';
+
+export function getStaticPaths() {
+  return CHAPTERS.map((chapter) => ({
+    params: { chapter: chapter.slug },
+    props: { chapter },
+  }));
+}
+
+const { chapter } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const ctx: InlineCtx = { base };
+const sections = splitSections(chapter);
+const block = BLOCKS.find((b) => b.id === chapter.blockId)!;
+
+const i = CHAPTERS.findIndex((c) => c.n === chapter.n);
+const prevChapter = CHAPTERS[i - 1];
+const nextChapter = CHAPTERS[i + 1];
+
+const BLOCK_TONE: Record<number, string> = { 1: 'text-toallin', 2: 'text-kenny', 3: 'text-kyle' };
+const BLOCK_DOT: Record<number, string> = { 1: 'bg-toallin-tint text-toallin-deep', 2: 'bg-kenny-tint text-kenny', 3: 'bg-kyle-tint text-kyle' };
+---
+
+<BaseLayout
+  title={`Cap. ${chapter.n} · ${plain(chapter.title)}`}
+  description={`Capítulo ${chapter.n} del portafolio de Bases de Datos I: ${plain(chapter.title)}.`}
+  currentChapter={chapter.n}
+>
+  <div class="mx-auto max-w-[760px] px-4 pt-8 pb-16 sm:px-6" data-anim="in">
+    <p class={`mb-2 text-[0.78rem] font-medium ${BLOCK_TONE[block.id]}`}>
+      Bloque {block.roman} · {block.title}
+    </p>
+
+    <h1 class="text-[1.9rem] leading-[1.15] font-bold text-ink sm:text-[2.3rem]">
+      <span class="mr-2 font-mono text-ink-faint">{chapter.n}</span>
+      <span set:html={inline(chapter.title, ctx)} />
+    </h1>
+
+    {
+      chapter.scopeNote && (
+        <p
+          class="mt-4 rounded-xl border border-stan-tint bg-stan-tint px-4 py-3 text-[0.9rem] leading-relaxed text-ink/90"
+          set:html={inline(chapter.scopeNote, ctx)}
+        />
+      )
+    }
+
+    <a
+      href={sectionUrl(base, chapter.n, sections[0]!.slug)}
+      class="mt-6 inline-flex items-center gap-1.5 rounded-full bg-toallin-fill px-5 py-2.5 text-[0.9rem] font-semibold text-white no-underline transition-opacity hover:opacity-85"
+    >
+      Comenzar
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
+
+    <ul class="mt-8 divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline">
+      {
+        sections.map((s) => (
+          <li>
+            <a
+              href={sectionUrl(base, chapter.n, s.slug)}
+              class="flex items-center gap-3 bg-surface px-4 py-3.5 no-underline transition-colors hover:tint-0 sm:px-5"
+            >
+              <span class={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-[0.72rem] font-bold ${BLOCK_DOT[block.id]}`}>
+                {s.num}
+              </span>
+              <span class="min-w-0 flex-1 truncate text-[0.92rem] font-medium text-ink">{plain(s.heading)}</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0 text-ink-faint">
+                <path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="mt-10 flex items-center justify-between gap-3 text-[0.86rem]">
+      {
+        prevChapter ? (
+          <a href={chapterCoverUrl(base, prevChapter.n)} class="font-medium text-ink-soft no-underline hover:text-ink">
+            ← Cap. {prevChapter.n}
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        nextChapter && (
+          <a href={chapterCoverUrl(base, nextChapter.n)} class="font-medium text-ink-soft no-underline hover:text-ink">
+            Cap. {nextChapter.n} →
+          </a>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>

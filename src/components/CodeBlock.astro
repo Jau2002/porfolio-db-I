@@ -1,0 +1,98 @@
+---
+import { escapeHtml } from '../lib/math';
+import { inline, type InlineCtx } from '../lib/inline';
+
+interface Props {
+  lang: 'sql' | 'text' | 'plpgsql';
+  code: string;
+  caption?: string;
+}
+
+const { lang, code, caption } = Astro.props;
+const ctx: InlineCtx = { base: import.meta.env.BASE_URL };
+
+const LABEL: Record<Props['lang'], string> = {
+  sql: 'SQL · PostgreSQL',
+  plpgsql: 'PL/pgSQL',
+  text: 'Esquema',
+};
+
+/*
+ * Resaltado mínimo y determinista (sin dependencias de cliente), con la
+ * paleta Dracula — siempre oscura, independiente del modo claro/oscuro del
+ * sitio (igual que cualquier editor de código).
+ */
+const KEYWORDS = [
+  'WITH RECURSIVE', 'CREATE OR REPLACE FUNCTION', 'CREATE CONSTRAINT TRIGGER', 'DEFERRABLE INITIALLY DEFERRED',
+  'FOR EACH ROW EXECUTE FUNCTION', 'GENERATED ALWAYS AS IDENTITY', 'ON UPDATE CASCADE', 'ON DELETE RESTRICT',
+  'ON DELETE CASCADE', 'EXCLUDE USING', 'RETURNS TRIGGER', 'LANGUAGE plpgsql', 'PRIMARY KEY', 'FOREIGN KEY',
+  'REFERENCES', 'CONSTRAINT', 'CREATE TABLE', 'CREATE INDEX', 'CREATE VIEW', 'MATERIALIZED VIEW',
+  'INNER JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'FULL OUTER JOIN', 'CROSS JOIN', 'GROUP BY', 'ORDER BY',
+  'NOT EXISTS', 'NOT NULL', 'IS NOT NULL', 'IS NULL', 'UNION ALL', 'INTERSECT', 'EXCEPT', 'UNION',
+  'SELECT', 'DISTINCT', 'FROM', 'WHERE', 'HAVING', 'INSERT', 'UPDATE', 'DELETE', 'VALUES', 'INCLUDE',
+  'DECLARE', 'BEGIN', 'RETURN', 'RAISE EXCEPTION', 'END', 'IF', 'THEN', 'ELSE', 'INTO', 'AND', 'OR',
+  'NOT', 'AS', 'ON', 'JOIN', 'USING', 'CHECK', 'UNIQUE', 'DEFAULT', 'CASCADE', 'RESTRICT',
+  'ASC', 'DESC', 'LIMIT', 'OFFSET',
+];
+
+const FUNCTIONS = [
+  'COALESCE', 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'OVER', 'PARTITION BY', 'ROWS BETWEEN',
+  'UNBOUNDED PRECEDING', 'CURRENT ROW',
+];
+
+const TYPES = [
+  'VARCHAR', 'BIGINT', 'NUMERIC', 'TIMESTAMPTZ', 'TIMESTAMP', 'BOOLEAN', 'TEXT', 'JSONB', 'INT', 'DATE',
+  'SMALLINT', 'BYTEA', 'UUID', 'TRIGGER', 'TRUE', 'FALSE', 'NULL',
+];
+
+function highlight(src: string): string {
+  const parts: string[] = [];
+  let html = escapeHtml(src);
+  // El marcador usa una letra pegada al número (\u0000Z7\u0000) para que la
+  // regex de números (\b\d+\b) nunca pueda confundir el índice guardado con
+  // un número real del código: "Z" rompe el límite de palabra a la izquierda.
+  const stash = (cls: string) => (m: string) => {
+    parts.push(`<span class="${cls}">${m}</span>`);
+    return `\u0000Z${parts.length - 1}\u0000`;
+  };
+
+  /* 1. Comentarios y cadenas se extraen primero para no re-resaltarlos. */
+  html = html.replace(/(--[^\n]*)/g, stash('italic text-[#6272a4]'));
+  html = html.replace(/(&#39;|')(?:[^'\n]|&#39;)*?\1/g, stash('text-[#f1fa8c]'));
+
+  /* 2. Palabras clave, funciones y tipos. */
+  for (const kw of KEYWORDS) {
+    html = html.replace(new RegExp(`\\b${kw.replace(/ /g, '\\s+')}\\b`, 'g'), stash('font-semibold text-[#ff79c6]'));
+  }
+  for (const fn of FUNCTIONS) {
+    html = html.replace(new RegExp(`\\b${fn.replace(/ /g, '\\s+')}\\b`, 'g'), stash('text-[#50fa7b]'));
+  }
+  for (const ty of TYPES) {
+    html = html.replace(new RegExp(`\\b${ty}\\b`, 'g'), stash('text-[#8be9fd]'));
+  }
+
+  /* 3. Números. */
+  html = html.replace(/\b\d+(?:\.\d+)?\b/g, stash('text-[#bd93f9]'));
+
+  return html.replace(/\u0000Z(\d+)\u0000/g, (_, i) => parts[Number(i)] ?? '');
+}
+
+const body = lang === 'text' ? escapeHtml(code) : highlight(code);
+---
+
+<figure class="my-5">
+  <div class="shadow-soft overflow-hidden rounded-xl">
+    <div class="flex items-center justify-between gap-2 bg-[#21222c] px-3.5 py-2 font-mono text-[0.66rem] font-semibold tracking-wider text-[#6272a4] uppercase">
+      <span>{LABEL[lang]}</span>
+      <span aria-hidden="true" class="flex gap-1.5">
+        <span class="h-2.5 w-2.5 rounded-full bg-[#ff5555]"></span>
+        <span class="h-2.5 w-2.5 rounded-full bg-[#ffb86c]"></span>
+        <span class="h-2.5 w-2.5 rounded-full bg-[#50fa7b]"></span>
+      </span>
+    </div>
+    <div class="table-scroll bg-[#282a36]">
+      <pre class="p-4 font-mono text-[0.74rem] leading-[1.6] whitespace-pre text-[#f8f8f2] sm:text-[0.82rem]"><code set:html={body} /></pre>
+    </div>
+  </div>
+  {caption && <figcaption class="mt-2 text-[0.8rem] text-ink-soft" set:html={inline(caption, ctx)} />}
+</figure>

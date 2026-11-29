@@ -1,0 +1,47 @@
+---
+/** Visor con zoom para evidencias en imagen. Se cierra con Esc o clic en el fondo. */
+---
+
+<div
+  id="lightbox"
+  hidden
+  role="dialog"
+  aria-modal="true"
+  aria-label="Visor de evidencia"
+  class="fixed inset-0 z-[80] flex flex-col bg-black/90 p-3 sm:p-6"
+  data-lb-backdrop
+>
+  <div class="mb-2 flex shrink-0 items-center justify-between gap-3">
+    <p data-lb-cap class="min-w-0 truncate text-[0.95rem] font-medium text-white"></p>
+    <div class="flex shrink-0 items-center gap-2">
+      <a
+        data-lb-download
+        href="#"
+        class="rounded-full bg-white/10 px-3 py-1.5 text-[0.76rem] font-semibold text-white no-underline hover:bg-white/20"
+      >
+        Descargar
+      </a>
+      <button
+        type="button"
+        data-lb-close
+        aria-label="Cerrar visor (Esc)"
+        class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-[0.95rem] leading-none font-semibold text-white hover:bg-white/20"
+      >
+        ×
+      </button>
+    </div>
+  </div>
+
+  <div class="min-h-0 flex-1 overflow-auto rounded-xl bg-white/5" data-lb-backdrop>
+    <img
+      data-lb-img
+      src=""
+      alt=""
+      class="mx-auto block max-h-full w-auto max-w-full cursor-zoom-in origin-center object-contain transition-transform duration-300"
+    />
+  </div>
+
+  <p class="mt-2 shrink-0 text-center text-[0.72rem] text-white/50">
+    Clic en la imagen para alternar zoom · Esc para cerrar
+  </p>
+</div>

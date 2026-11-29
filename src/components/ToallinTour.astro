@@ -1,0 +1,126 @@
+---
+/**
+ * Mini-tutorial guiado por Toallín (5 pasos) + botón flotante (FAB).
+ *
+ * Mapeo de imágenes reconciliado con los archivos reales de
+ * `public/assets/toallin/` (el `arriba.png` de la especificación no existe en
+ * el repositorio; se usan `tip.png` y `derecha.png`, que sí están presentes).
+ */
+import { UI_ASSETS } from '../data/assets';
+import { publicUrl } from '../lib/inline';
+
+const base = import.meta.env.BASE_URL;
+const T = UI_ASSETS.toallin;
+
+const STEPS = [
+  {
+    img: T.saludo,
+    alt: 'Toallín saludando',
+    title: '¡Hola! Soy Toallín',
+    text: 'Te muestro en 5 pasos cómo recorrer este portafolio de Bases de Datos I: 10 capítulos divididos en subsecciones cortas, para que ninguna página quede demasiado larga.',
+    target: undefined,
+  },
+  {
+    img: T.tip,
+    alt: 'Toallín señalando',
+    title: '1 · El botón Índice',
+    text: 'Arriba a la derecha, «Índice» abre la lista completa de bloques, capítulos y subsecciones para saltar directo a cualquier punto del portafolio.',
+    target: '[data-tour="index"]',
+  },
+  {
+    img: T.derecha,
+    alt: 'Toallín señalando a la derecha',
+    title: '2 · Avanzar entre subsecciones',
+    text: 'La barra flotante de abajo pasa a la subsección anterior o siguiente, incluso cruzando de un capítulo a otro. También funciona con las teclas ← y →.',
+    target: '[data-tour="nav"]',
+  },
+  {
+    img: T.duda,
+    alt: 'Toallín con cara de duda',
+    title: '3 · Preguntas clave',
+    text: 'Cada subsección trae sus propias preguntas a la izquierda. Pulsa cualquiera para ver la respuesta.',
+    target: '[data-tour="cornell"]',
+  },
+  {
+    img: T.listo,
+    alt: 'Toallín listo',
+    title: '4 · Microconceptos y evidencias',
+    text: 'Los términos subrayados muestran su definición al pulsarlos; las imágenes de evidencia se amplían con un toque. Al cierre de cada capítulo encontrarás su regla de decisión. ¡Listo, a leer!',
+    target: '[data-tour="popups"]',
+  },
+] as const;
+---
+
+<!-- Botón flotante (FAB) siempre disponible -->
+<button
+  type="button"
+  id="toallin-fab"
+  aria-label="¿Necesitas ayuda? Repetir guía"
+  title="¿Necesitas ayuda? Repetir guía"
+  class="shadow-soft-lg fixed right-5 bottom-24 z-50 flex h-16 w-16 items-center justify-center rounded-full bg-surface transition-transform hover:-translate-y-0.5"
+>
+  <img src={publicUrl(base, T.saludo)} alt="" aria-hidden="true" width="48" height="48" class="pointer-events-none h-12 w-12 object-contain" />
+</button>
+
+<!-- Tour -->
+<div
+  id="toallin-tour"
+  hidden
+  role="dialog"
+  aria-modal="true"
+  aria-label="Guía de uso del portafolio"
+  class="fixed inset-0 z-[70]"
+>
+  <div class="absolute inset-0 bg-black/35" data-tour-backdrop></div>
+
+  <!-- Foco sobre el elemento explicado -->
+  <div
+    data-tour-spotlight
+    hidden
+    aria-hidden="true"
+    class="pointer-events-none fixed rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.6)] ring-2 ring-white/80 transition-all duration-300"
+  >
+  </div>
+
+  <!-- Globo de Toallín -->
+  <div
+    data-tour-bubble
+    tabindex="-1"
+    class="shadow-soft-lg absolute bottom-4 left-1/2 w-[min(30rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-2xl bg-surface sm:bottom-24"
+  >
+    {
+      STEPS.map((s, i) => (
+        <div data-step={i} data-target={s.target} hidden class="flex gap-4 p-4 sm:gap-5 sm:p-5">
+          <img src={publicUrl(base, s.img)} alt={s.alt} width="96" height="96" class="h-20 w-20 shrink-0 self-start object-contain sm:h-24 sm:w-24" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[1.02rem] leading-tight font-semibold text-ink">{s.title}</p>
+            <p class="mt-1 text-[0.88rem] leading-relaxed text-ink/85">{s.text}</p>
+          </div>
+        </div>
+      ))
+    }
+
+    <!-- Controles -->
+    <div class="flex flex-wrap items-center gap-2 border-t border-hairline px-4 py-3">
+      <button
+        type="button"
+        data-tour-prev
+        class="rounded-full tint-1 px-3.5 py-1.5 text-[0.78rem] font-semibold text-ink transition-colors enabled:hover:tint-2 disabled:cursor-not-allowed disabled:text-ink-faint disabled:opacity-0"
+      >
+        Atrás
+      </button>
+
+      <span data-tour-progress class="text-[0.74rem] font-medium text-ink-faint">Paso 1 / 5</span>
+
+      <button type="button" data-tour-next class="ml-auto rounded-full bg-toallin-fill px-4 py-1.5 text-[0.78rem] font-semibold text-white hover:opacity-85">
+        Siguiente
+      </button>
+
+      <div class="w-full border-t border-hairline/70 pt-2">
+        <button type="button" data-tour-skip class="text-[0.78rem] font-medium text-ink-soft hover:text-ink">
+          Saltar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

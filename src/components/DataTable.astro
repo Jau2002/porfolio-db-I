@@ -1,0 +1,56 @@
+---
+import type { Align } from '../data/types';
+import { inline, type InlineCtx } from '../lib/inline';
+
+interface Props {
+  head: string[];
+  rows: string[][];
+  align?: Align[];
+  caption?: string;
+}
+
+const { head, rows, align, caption } = Astro.props;
+const ctx: InlineCtx = { base: import.meta.env.BASE_URL };
+
+const alignClass = (i: number) => {
+  const a = align?.[i];
+  if (a === 'center') return 'text-center';
+  if (a === 'right') return 'text-right';
+  return 'text-left';
+};
+---
+
+<figure class="my-5">
+  <div class="table-scroll card">
+    <table class="w-full border-collapse text-left align-top">
+      <thead>
+        <tr class="border-b border-hairline tint-0">
+          {
+            head.map((h, i) => (
+              <th
+                scope="col"
+                class={`px-3 py-2.5 text-[0.72rem] font-semibold tracking-wide text-ink-soft uppercase ${alignClass(i)}`}
+                set:html={inline(h, ctx)}
+              />
+            ))
+          }
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-hairline">
+        {
+          rows.map((r) => (
+            <tr>
+              {r.map((c, ci) => (
+                <td
+                  class={`px-3 py-2.5 text-[0.86rem] leading-relaxed ${alignClass(ci)} ${ci === 0 ? 'font-medium text-ink' : 'text-ink/85'}`}
+                  set:html={inline(c, ctx)}
+                />
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  {caption && <figcaption class="mt-2 text-[0.8rem] text-ink-soft" set:html={inline(caption, ctx)} />}
+</figure>

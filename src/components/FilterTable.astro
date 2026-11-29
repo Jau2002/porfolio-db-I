@@ -1,0 +1,85 @@
+---
+/** Tabla filtrable por operador (Cap. 4 · §4.5 · 51 sentencias verificadas). */
+import { inline, plain, type InlineCtx } from '../lib/inline';
+
+interface Props {
+  head: string[];
+  rows: string[][];
+  /** Índice de la columna sobre la que se filtra. */
+  filterCol: number;
+  label: string;
+}
+
+const { head, rows, filterCol, label } = Astro.props;
+const ctx: InlineCtx = { base: import.meta.env.BASE_URL };
+const uid = `ft-${Math.random().toString(36).slice(2, 9)}`;
+
+const keyOf = (r: string[]) => plain(r[filterCol] ?? '');
+const options = [...new Set(rows.map(keyOf))];
+---
+
+<figure class="card my-6 overflow-hidden" data-filtertable={uid}>
+  <figcaption class="border-b border-hairline bg-toallin-tint px-4 py-2.5">
+    <span class="text-[0.68rem] font-semibold tracking-wide text-toallin-deep uppercase">{label}</span>
+  </figcaption>
+
+  <div class="p-3 sm:p-4">
+    <div class="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por operador">
+      <button
+        type="button"
+        data-ft-filter="*"
+        aria-pressed="true"
+        class="rounded-full tint-1 px-2.5 py-1 text-[0.74rem] font-semibold text-ink transition-colors aria-pressed:bg-toallin-fill aria-pressed:text-white"
+      >
+        Todos
+      </button>
+      {
+        options.map((o) => (
+          <button
+            type="button"
+            data-ft-filter={o}
+            aria-pressed="false"
+            class="rounded-full tint-1 px-2.5 py-1 text-[0.74rem] font-semibold text-ink transition-colors aria-pressed:bg-toallin-fill aria-pressed:text-white"
+          >
+            {o}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="table-scroll rounded-xl tint-0">
+      <table class="w-full border-collapse text-left align-top">
+        <thead>
+          <tr class="border-b border-hairline">
+            {
+              head.map((h) => (
+                <th
+                  scope="col"
+                  class="px-3 py-2.5 text-[0.72rem] font-semibold tracking-wide text-ink-soft uppercase"
+                  set:html={inline(h, ctx)}
+                />
+              ))
+            }
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-hairline">
+          {
+            rows.map((r) => (
+              <tr data-ft-key={keyOf(r)}>
+                {r.map((c, ci) => (
+                  <td
+                    class={`px-3 py-2.5 text-[0.84rem] leading-relaxed ${ci === 0 ? 'font-medium whitespace-nowrap text-ink' : 'text-ink/85'}`}
+                    set:html={inline(c, ctx)}
+                  />
+                ))}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p data-ft-count class="mt-2 text-[0.74rem] text-ink-soft">
+      Mostrando {rows.length} de {rows.length} sentencias.
+    </p>
+  </div>
+</figure>

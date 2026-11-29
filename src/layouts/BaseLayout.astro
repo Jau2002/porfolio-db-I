@@ -1,0 +1,118 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import type { Chapter } from '../data/types';
+import { AUTHOR } from '../data/types';
+import TopBar from '../components/TopBar.astro';
+import PopupSystem from '../components/PopupSystem.astro';
+import Lightbox from '../components/Lightbox.astro';
+import ToallinTour from '../components/ToallinTour.astro';
+import { normBase } from '../lib/inline';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Capítulo activo: alimenta los diccionarios de pop-ups. */
+  chapter?: Chapter;
+  currentChapter?: number;
+  currentSection?: string;
+  /** Oculta la barra superior (no se usa actualmente, reservado). */
+  bare?: boolean;
+  /** Muestra el pie de autor (solo en la portada). */
+  showFooter?: boolean;
+}
+
+const {
+  title,
+  description,
+  chapter,
+  currentChapter,
+  currentSection,
+  bare = false,
+  showFooter = false,
+} = Astro.props;
+const base = normBase(import.meta.env.BASE_URL);
+const desc = description ?? `Portafolio técnico de ${AUTHOR.course} · ${AUTHOR.name} · ${AUTHOR.subtitle}`;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <script is:inline>
+      // Bloqueante: fija el tema antes del primer pintado para evitar parpadeo,
+      // y lo vuelve a fijar en cada navegación del ClientRouter (astro:before-swap),
+      // porque el "swap" por defecto reemplaza los atributos de <html> por los
+      // del documento entrante (que no trae data-theme al venir del servidor).
+      (function () {
+        function applyTheme(doc) {
+          try {
+            var saved = localStorage.getItem('bd1-theme');
+            var theme =
+              saved === 'light' || saved === 'dark'
+                ? saved
+                : window.matchMedia('(prefers-color-scheme: dark)').matches
+                  ? 'dark'
+                  : 'light';
+            doc.documentElement.setAttribute('data-theme', theme);
+          } catch (e) {}
+        }
+        applyTheme(document);
+        document.addEventListener('astro:before-swap', function (ev) {
+          applyTheme(ev.newDocument);
+        });
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · {AUTHOR.course} · {AUTHOR.name}</title>
+    <meta name="description" content={desc} />
+    <meta name="author" content={AUTHOR.name} />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/png" href={`${base}assets/avatar.png`} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..800;1,400..600&family=JetBrains+Mono:wght@400;700&display=swap"
+    />
+
+    <ClientRouter />
+  </head>
+
+  <body class="min-h-screen">
+    <a
+      href="#contenido"
+      class="sr-only rounded-full bg-toallin-fill px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90]"
+    >
+      Saltar al contenido
+    </a>
+
+    {!bare && <TopBar currentChapter={currentChapter} currentSection={currentSection} />}
+
+    <main id="contenido">
+      <slot />
+    </main>
+
+    {
+      showFooter && (
+        <footer class="mt-16 border-t border-hairline px-4 pt-7 pb-24">
+          <div class="mx-auto flex max-w-[1100px] flex-col items-center gap-1 text-center">
+            <p class="text-[0.85rem] font-semibold text-ink">{AUTHOR.name}</p>
+            <p class="text-[0.76rem] text-ink-soft">
+              {AUTHOR.subtitle} · Portafolio de {AUTHOR.course}
+            </p>
+          </div>
+        </footer>
+      )
+    }
+
+    <PopupSystem chapter={chapter} />
+    <Lightbox />
+    <ToallinTour />
+
+    <script>
+      import '../scripts/ui.ts';
+    </script>
+  </body>
+</html>

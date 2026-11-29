@@ -1,0 +1,41 @@
+---
+/** Página de una subsección individual (ej. /capitulos/cap-3/3-2). */
+import { flattenAll, sectionUrl } from '../../../lib/sections';
+import { normBase } from '../../../lib/inline';
+import SectionLayout from '../../../layouts/SectionLayout.astro';
+
+export function getStaticPaths() {
+  const all = flattenAll();
+  return all.map((f, i) => {
+    const prev = all[i - 1];
+    const next = all[i + 1];
+    return {
+      params: { chapter: f.chapter.slug, section: f.section.slug },
+      props: {
+        chapter: f.chapter,
+        sectionSlug: f.section.slug,
+        indexInChapter: f.indexInChapter,
+        totalInChapter: f.totalInChapter,
+        prevRef: prev ? { chapterN: prev.chapter.n, sectionSlug: prev.section.slug } : null,
+        nextRef: next ? { chapterN: next.chapter.n, sectionSlug: next.section.slug } : null,
+      },
+    };
+  });
+}
+
+const { chapter, sectionSlug, indexInChapter, totalInChapter, prevRef, nextRef } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const home = normBase(base);
+
+const prevHref = prevRef ? sectionUrl(base, prevRef.chapterN, prevRef.sectionSlug) : home;
+const nextHref = nextRef ? sectionUrl(base, nextRef.chapterN, nextRef.sectionSlug) : `${home}final`;
+---
+
+<SectionLayout
+  chapter={chapter}
+  sectionSlug={sectionSlug}
+  indexInChapter={indexInChapter}
+  totalInChapter={totalInChapter}
+  prevHref={prevHref}
+  nextHref={nextHref}
+/>

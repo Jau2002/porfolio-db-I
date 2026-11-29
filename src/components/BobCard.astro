@@ -1,0 +1,42 @@
+---
+/**
+ * Aviso de evidencia pendiente. Por `ESTADO: PENDIENTE_DE_EVIDENCIA` en
+ * CONTENT_SPEC.md, el apartado no simula ningún resultado; en su lugar se
+ * deja esta nota breve, sin ilustrar de más el motivo.
+ */
+import { UI_ASSETS } from '../data/assets';
+import { inline, publicUrl, type InlineCtx } from '../lib/inline';
+
+interface Props {
+  state: 'PENDIENTE_DE_EVIDENCIA' | 'PENDIENTE_DE_EVIDENCIA_OPCIONAL';
+  label: string;
+  text: string;
+}
+
+const { state, label, text } = Astro.props;
+const ctx: InlineCtx = { base: import.meta.env.BASE_URL };
+const bob = publicUrl(ctx.base, UI_ASSETS.bob);
+const optional = state === 'PENDIENTE_DE_EVIDENCIA_OPCIONAL';
+---
+
+<aside class="card my-6 flex gap-4 p-4 sm:p-5" aria-label={`Evidencia pendiente: ${label}`}>
+  <img
+    src={bob}
+    alt=""
+    aria-hidden="true"
+    loading="lazy"
+    decoding="async"
+    width="172"
+    height="96"
+    class="hidden h-20 w-auto shrink-0 rounded-lg object-contain sm:block"
+  />
+  <div class="min-w-0 flex-1">
+    <div class="mb-1.5 flex flex-wrap items-center gap-2">
+      <span class="rounded-full tint-1 px-2.5 py-0.5 text-[0.68rem] font-semibold text-ink-soft">
+        {optional ? 'Pendiente · opcional' : 'Evidencia pendiente'}
+      </span>
+      <span class="font-mono text-[0.68rem] text-ink-faint">{label}</span>
+    </div>
+    <p class="text-[0.88rem] leading-relaxed text-ink/85" set:html={inline(text, ctx)} />
+  </div>
+</aside>

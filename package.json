@@ -1,0 +1,23 @@
+{
+  "name": "portfolio-db-i",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "validate": "bun run scripts/validate-content.ts"
+  },
+  "dependencies": {
+    "astro": "^5.6.1",
+    "tailwindcss": "^4.1.4",
+    "@tailwindcss/vite": "^4.1.4"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/bun": "^1.4.5",
+    "typescript": "^5.8.3"
+  }
+}

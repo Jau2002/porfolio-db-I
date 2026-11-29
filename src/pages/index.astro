@@ -1,0 +1,151 @@
+---
+/** Portada: fondo plano, tipografía limpia, colores South Park como acento. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { AUTHOR, BLOCKS } from '../data/types';
+import { CHAPTERS } from '../data/chapters';
+import { ASSETS, UI_ASSETS } from '../data/assets';
+import { splitSections, chapterCoverUrl, sectionUrl } from '../lib/sections';
+import { normBase, publicUrl } from '../lib/inline';
+
+const base = import.meta.env.BASE_URL;
+const home = normBase(base);
+const avatar = publicUrl(base, UI_ASSETS.avatar);
+
+const BLOCK_STYLE: Record<number, { text: string; chip: string; tint: string }> = {
+  1: { text: 'text-toallin', chip: 'bg-toallin-fill', tint: 'bg-toallin-tint' },
+  2: { text: 'text-kenny', chip: 'bg-kenny-fill', tint: 'bg-kenny-tint' },
+  3: { text: 'text-kyle', chip: 'bg-kyle-fill', tint: 'bg-kyle-tint' },
+};
+
+const total = CHAPTERS.length;
+const assetList = Object.values(ASSETS).filter((a) => a.id !== 'AST-00');
+const ready = assetList.filter((a) => a.available).length;
+
+const firstSection = splitSections(CHAPTERS[0]!)[0]!;
+const startHref = sectionUrl(base, 0, firstSection.slug);
+---
+
+<BaseLayout
+  title="Portada"
+  description={`Portafolio técnico interactivo de ${AUTHOR.course} de ${AUTHOR.name}: 10 capítulos en 3 bloques, con evidencias verificadas.`}
+  showFooter
+>
+  <!-- ── Héroe ───────────────────────────────────────────────── -->
+  <section class="mx-auto max-w-[900px] px-4 pt-14 pb-10 sm:px-6 sm:pt-20">
+    <img
+      src={avatar}
+      alt={`Avatar de ${AUTHOR.name}`}
+      width="76"
+      height="76"
+      class="h-[4.75rem] w-[4.75rem] rounded-full border border-hairline object-cover"
+    />
+
+    <h1 class="mt-6 text-[2.4rem] leading-[1.1] font-bold text-ink sm:text-[3rem]">
+      Bases de Datos I
+    </h1>
+    <p class="mt-1 text-[1.05rem] text-ink-soft">Del paper de Codd al álgebra, MVCC y la frontera OLTP/OLAP</p>
+
+    <p class="mt-5 max-w-xl text-[1rem] leading-relaxed text-ink/85">
+      Un recorrido de <strong>{total} capítulos</strong> en <strong>3 bloques</strong>, dividido en subsecciones
+      cortas con sus propias preguntas clave y evidencias integradas.
+    </p>
+
+    <div class="mt-7 flex flex-wrap gap-3">
+      <a href={startHref} class="rounded-full bg-toallin-fill px-5 py-2.5 text-[0.92rem] font-semibold text-white no-underline transition-opacity hover:opacity-85">
+        Empezar a leer
+      </a>
+      <a href={`${home}final`} class="rounded-full tint-1 px-5 py-2.5 text-[0.92rem] font-semibold text-ink no-underline transition-colors hover:tint-2">
+        Ver el cierre
+      </a>
+    </div>
+
+    <dl class="mt-9 flex flex-wrap gap-x-8 gap-y-3">
+      {
+        [
+          { k: 'Capítulos', v: `${total}` },
+          { k: 'Bloques', v: '3' },
+          { k: 'Evidencias verificadas', v: `${ready}` },
+        ].map((s) => (
+          <div>
+            <dd class="text-[1.4rem] leading-none font-semibold text-ink">{s.v}</dd>
+            <dt class="mt-1 text-[0.74rem] text-ink-soft">{s.k}</dt>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <!-- ── Bloques y capítulos ─────────────────────────────────── -->
+  <section class="mx-auto max-w-[900px] px-4 py-6 sm:px-6">
+    <h2 class="mb-5 text-[1.3rem] font-semibold text-ink">El recorrido completo</h2>
+
+    <div class="space-y-6">
+      {
+        BLOCKS.map((bl) => {
+          const st = BLOCK_STYLE[bl.id]!;
+          return (
+            <div>
+              <p class={`mb-2.5 flex items-center gap-2 text-[0.8rem] font-semibold ${st.text}`}>
+                <span class={`flex h-5 w-5 items-center justify-center rounded-full text-[0.68rem] font-bold text-white ${st.chip}`}>
+                  {bl.roman}
+                </span>
+                {bl.title}
+              </p>
+              <ul class="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline">
+                {bl.chapters.map((n) => {
+                  const ch = CHAPTERS.find((c) => c.n === n);
+                  if (!ch) {
+                    return (
+                      <li class="flex items-center gap-3 bg-surface px-4 py-3 text-ink-faint">
+                        <span class="font-mono text-[0.76rem]">{n}</span>
+                        <span class="text-[0.84rem]">No disponible</span>
+                      </li>
+                    );
+                  }
+                  return (
+                    <li>
+                      <a
+                        href={chapterCoverUrl(base, n)}
+                        class="flex items-center gap-3 bg-surface px-4 py-3 no-underline transition-colors hover:tint-0"
+                      >
+                        <span class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-[0.76rem] font-semibold text-white ${st.chip}`}>
+                          {n}
+                        </span>
+                        <span class="min-w-0 flex-1">
+                          <span class="block truncate text-[0.9rem] font-medium text-ink">{ch.short}</span>
+                        </span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0 text-ink-faint">
+                          <path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <!-- ── Cómo leer este portafolio ───────────────────────────── -->
+  <section class="mx-auto max-w-[900px] px-4 py-10 sm:px-6">
+    <h2 class="mb-5 text-[1.3rem] font-semibold text-ink">Cómo leer este portafolio</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {
+        [
+          { t: 'Preguntas clave', d: 'Cada subsección abre con sus dudas clave. Púlsalas para ver la respuesta.' },
+          { t: 'Microconceptos', d: 'Los términos subrayados despliegan su definición sin sacarte de la lectura.' },
+          { t: 'Evidencias verificadas', d: 'Diagramas y PDFs del semestre, integrados justo bajo el concepto que ilustran.' },
+          { t: 'Evidencia pendiente', d: 'Donde aún falta un artefacto real, se indica brevemente en lugar de inventarlo.' },
+        ].map((f) => (
+          <div class="card p-4">
+            <p class="text-[0.92rem] font-semibold text-ink">{f.t}</p>
+            <p class="mt-1 text-[0.84rem] leading-relaxed text-ink-soft">{f.d}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

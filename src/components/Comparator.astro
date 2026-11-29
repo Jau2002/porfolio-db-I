@@ -1,0 +1,67 @@
+---
+/** `MODO: COMPARADOR_LADO_A_LADO` — pestañas en móvil, vista dividida en desktop. */
+import type { ComparatorPane } from '../data/types';
+import { inline, type InlineCtx } from '../lib/inline';
+import AssetViewer from './AssetViewer.astro';
+import Blocks from './Blocks.astro';
+
+interface Props {
+  title: string;
+  note?: string;
+  panes: ComparatorPane[];
+}
+
+const { title, note, panes } = Astro.props;
+const ctx: InlineCtx = { base: import.meta.env.BASE_URL };
+const uid = `cmp-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<section class="card my-7 overflow-hidden" data-comparator={uid}>
+  <header class="border-b border-hairline bg-stan-tint px-4 py-2.5">
+    <span class="text-[0.68rem] font-semibold tracking-wide text-stan uppercase">Comparador lado a lado</span>
+  </header>
+
+  <div class="p-4 sm:p-5">
+    <h3 class="mb-1.5 text-[1.05rem] leading-tight font-semibold text-ink" set:html={inline(title, ctx)} />
+    {note && <p class="mb-3 text-[0.9rem] leading-relaxed text-ink/85" set:html={inline(note, ctx)} />}
+
+    <!-- Pestañas (solo móvil / tablet) -->
+    <div class="mb-3 flex gap-2 lg:hidden" role="tablist" aria-label={`Comparador: ${title}`}>
+      {
+        panes.map((p, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`${uid}-tab-${i}`}
+            aria-controls={`${uid}-panel-${i}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            data-cmp-tab={i}
+            class="flex-1 rounded-full tint-1 px-3 py-1.5 text-[0.78rem] font-semibold text-ink transition-colors aria-selected:bg-stan-fill aria-selected:text-white"
+          >
+            {p.label}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      {
+        panes.map((p, i) => (
+          <div
+            role="tabpanel"
+            id={`${uid}-panel-${i}`}
+            aria-labelledby={`${uid}-tab-${i}`}
+            data-cmp-panel={i}
+            class={`min-w-0 rounded-xl tint-0 p-3 ${i === 0 ? '' : 'max-lg:hidden'}`}
+          >
+            <p class="mb-2 text-[0.72rem] font-semibold tracking-wide text-stan uppercase">{p.label}</p>
+            {p.assetId && <AssetViewer id={p.assetId} compact />}
+            <div class="prose-cornell">
+              <Blocks blocks={p.body} shift={1} />
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,144 @@
+---
+/**
+ * Visor de un activo del inventario, con renderizado por formato:
+ *   imagen -> lightbox con zoom + pie de figura técnico
+ *   .drawio.html -> <iframe loading="lazy"> + botón de apertura
+ *   .drawio -> tarjeta técnica + descarga
+ *   .pdf -> botones Ver / Descargar
+ * Si el activo no está disponible, delega en la nota de evidencia pendiente.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { getAsset } from '../data/assets';
+import { publicUrl, type InlineCtx } from '../lib/inline';
+import BobCard from './BobCard.astro';
+
+interface Props {
+  id: string;
+  /** Oculta el título del activo cuando el contenedor ya lo muestra. */
+  compact?: boolean;
+}
+
+const { id, compact = false } = Astro.props;
+const ctx: InlineCtx = { base: import.meta.env.BASE_URL };
+const asset = getAsset(id);
+
+/**
+ * Algunas exportaciones `.drawio.html` de Draw.io son solo un redireccionamiento
+ * (`<meta http-equiv="refresh">`) hacia `app.diagrams.net`, que prohíbe ser
+ * embebido (`frame-ancestors`). En ese caso el `<iframe>` quedaría en blanco,
+ * así que se comprueba en tiempo de compilación y se ofrece solo el botón.
+ */
+function isEmbeddable(path: string): boolean {
+  try {
+    const html = readFileSync(join(process.cwd(), 'public', path), 'utf8');
+    return !/http-equiv=["']refresh["'][^>]*https?:\/\//i.test(html);
+  } catch {
+    return false;
+  }
+}
+
+const canEmbed = asset?.embed ? isEmbeddable(asset.embed.path) : false;
+
+const BTN = 'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.78rem] font-semibold no-underline transition-colors';
+const BTN_PRIMARY = `${BTN} bg-toallin-fill text-white hover:opacity-85`;
+const BTN_GHOST = `${BTN} bg-toallin-tint text-toallin-deep hover:opacity-80`;
+---
+
+{
+  !asset ? null : !asset.available ? (
+    <BobCard
+      state="PENDIENTE_DE_EVIDENCIA"
+      label={`${asset.id} · ${asset.title}`}
+      text={asset.missingReason ?? 'Activo declarado en el inventario pero ausente en `public/`.'}
+    />
+  ) : (
+    <div class="card my-4 p-3.5">
+      {!compact && (
+        <p class="mb-2.5 flex flex-wrap items-baseline gap-2">
+          <span class="rounded-full bg-kyle-tint px-2.5 py-0.5 font-mono text-[0.66rem] font-semibold text-kyle">
+            {asset.id}
+          </span>
+          <span class="text-[0.9rem] font-semibold text-ink">{asset.title}</span>
+        </p>
+      )}
+
+      {asset.image && (
+        <figure class="mb-3">
+          <button
+            type="button"
+            class="tint-0 group block w-full cursor-zoom-in overflow-hidden rounded-xl"
+            data-lightbox={publicUrl(ctx.base, asset.image.path)}
+            data-lightbox-caption={`${asset.id} · ${asset.title}`}
+            aria-label={`Ampliar diagrama: ${asset.title}`}
+          >
+            <img
+              src={publicUrl(ctx.base, asset.image.path)}
+              alt={`${asset.title} (${asset.id})`}
+              loading="lazy"
+              decoding="async"
+              class="w-full bg-white object-contain transition-transform duration-300 group-hover:scale-[1.012]"
+            />
+          </button>
+          <figcaption class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.72rem] text-ink-soft">
+            <span class="font-medium">Fig. {asset.id}</span>
+            <span>{asset.image.label}</span>
+            <span class="text-toallin-deep">Clic para ampliar</span>
+          </figcaption>
+        </figure>
+      )}
+
+      {asset.embed && canEmbed && (
+        <div class="mb-3">
+          <div class="overflow-hidden rounded-xl bg-white">
+            <iframe
+              src={publicUrl(ctx.base, asset.embed.path)}
+              title={`Diagrama interactivo: ${asset.title}`}
+              loading="lazy"
+              class="h-[clamp(260px,42vh,460px)] w-full border-0"
+            ></iframe>
+          </div>
+          <p class="mt-1.5 text-[0.72rem] text-ink-soft">Diagrama interactivo embebido · {asset.embed.label}</p>
+        </div>
+      )}
+
+      {asset.embed && !canEmbed && (
+        <p class="mb-3 rounded-xl bg-toallin-tint/60 px-3.5 py-2.5 text-[0.78rem] leading-relaxed text-ink/85">
+          El archivo <code class="inline-code">{asset.embed.label}</code> redirige a <code class="inline-code">app.diagrams.net</code>, que no permite ser
+          embebido. El diagrama se muestra arriba como imagen ampliable; el botón de abajo abre la versión
+          interactiva en una pestaña nueva.
+        </p>
+      )}
+
+      <div class="flex flex-wrap gap-2">
+        {asset.embed && (
+          <a href={publicUrl(ctx.base, asset.embed.path)} target="_blank" rel="noopener noreferrer" class={BTN_PRIMARY}>
+            Abrir diagrama interactivo
+          </a>
+        )}
+        {asset.image && (
+          <a href={publicUrl(ctx.base, asset.image.path)} download={asset.image.label} class={BTN_GHOST}>
+            Descargar imagen
+          </a>
+        )}
+        {asset.source && (
+          <a href={publicUrl(ctx.base, asset.source.path)} download={asset.source.label} class={BTN_GHOST}>
+            Descargar .drawio
+          </a>
+        )}
+        {asset.docs?.map((d) => (
+          <Fragment>
+            <a href={publicUrl(ctx.base, d.path)} target="_blank" rel="noopener noreferrer" class={BTN_PRIMARY}>
+              Ver PDF
+            </a>
+            <a href={publicUrl(ctx.base, d.path)} download={d.label} class={BTN_GHOST}>
+              Descargar PDF
+            </a>
+          </Fragment>
+        ))}
+      </div>
+
+      {asset.note && <p class="mt-3 text-[0.76rem] leading-relaxed text-ink-faint">{asset.note}</p>}
+    </div>
+  )
+}

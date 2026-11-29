@@ -1,0 +1,318 @@
+@import "tailwindcss";
+
+@theme {
+  /* ── Paleta South Park (se conservan los colores, no el estilo) ──── */
+  --color-ink: #1c1c1e;       /* texto primario, estilo iOS label */
+  --color-ink-soft: #6e6e73;  /* texto secundario, iOS secondaryLabel */
+  --color-ink-faint: #a1a1a6;
+  --color-hairline: #e5e5ea;  /* separador iOS */
+  --color-surface: #ffffff;   /* tarjetas */
+  --color-board: #f2f2f7;     /* fondo de página, iOS systemGroupedBackground */
+
+  --color-toallin: #0284c7;
+  --color-toallin-deep: #0369a1;
+  --color-toallin-light: #4fc3f7;
+  --color-toallin-tint: #eaf6fd;
+  --color-kenny: #ea580c;
+  --color-kenny-bright: #ff6f00;
+  --color-kenny-tint: #fdf1ea;
+  --color-kyle: #15803d;
+  --color-kyle-tint: #eaf6ee;
+  --color-cartman: #dc2626;
+  --color-cartman-bg: #fdeeee;
+  --color-stan: #7c3aed;
+  --color-stan-tint: #f3eefd;
+
+  /*
+   * Variantes "-fill": SIEMPRE el mismo valor en claro y oscuro. Son para
+   * rellenos sólidos con texto blanco encima (botones, insignias). Nunca se
+   * redeclaran en el bloque de modo oscuro: si lo hicieran, un botón podría
+   * terminar con relleno claro y texto blanco encima (ilegible). Las
+   * variantes sin "-fill" sí se aclaran en oscuro, pero solo deben usarse
+   * como color de TEXTO sobre el fondo de la página, nunca como relleno.
+   */
+  --color-toallin-fill: #0284c7;
+  --color-kenny-fill: #ea580c;
+  --color-kyle-fill: #15803d;
+  --color-stan-fill: #7c3aed;
+
+  /* nombres heredados, repuntados a la nueva paleta plana */
+  --color-pizarra: var(--color-ink);
+  --color-pizarra-soft: var(--color-ink-soft);
+  --color-board-line: var(--color-hairline);
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-sans);
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Courier New", monospace;
+}
+
+/* ── Variables de superposición suave (tints), claras por defecto ──── */
+:root {
+  --tint-0: rgba(0, 0, 0, 0.018);
+  --tint-1: rgba(0, 0, 0, 0.045);
+  --tint-2: rgba(0, 0, 0, 0.07);
+  --tint-3: rgba(0, 0, 0, 0.1);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+}
+
+/* ── Modo oscuro: paleta iOS dark (negro + gris carbón), mismos acentos ──
+   Se activa con [data-theme="dark"] en <html>, fijado por un script de
+   bloqueo en <head> (evita parpadeo) y alternable desde la barra superior,
+   persistido en localStorage. */
+:root[data-theme='dark'] {
+  --color-ink: #f2f2f3;
+  --color-ink-soft: #98989d;
+  --color-ink-faint: #6b6b6f;
+  --color-hairline: #323234;
+  --color-surface: #1c1c1e;
+  --color-board: #000000;
+
+  /* Acentos: misma identidad de color, aclarados para legibilidad en fondo oscuro */
+  --color-toallin: #38bdf8;
+  --color-toallin-deep: #7dd3fc;
+  --color-toallin-light: #7dd3fc;
+  --color-toallin-tint: #0c2733;
+  --color-kenny: #fb923c;
+  --color-kenny-bright: #ffb454;
+  --color-kenny-tint: #3a240f;
+  --color-kyle: #34d399;
+  --color-kyle-tint: #0e2c20;
+  --color-cartman: #f87171;
+  --color-cartman-bg: #3a1414;
+  --color-stan: #a78bfa;
+  --color-stan-tint: #241c3d;
+
+  --tint-0: rgba(255, 255, 255, 0.035);
+  --tint-1: rgba(255, 255, 255, 0.07);
+  --tint-2: rgba(255, 255, 255, 0.1);
+  --tint-3: rgba(255, 255, 255, 0.15);
+  --glass-bg: rgba(20, 20, 22, 0.74);
+}
+
+/* Si JavaScript no llegó a fijar el atributo, respeta la preferencia del SO. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-ink: #f2f2f3;
+    --color-ink-soft: #98989d;
+    --color-ink-faint: #6b6b6f;
+    --color-hairline: #323234;
+    --color-surface: #1c1c1e;
+    --color-board: #000000;
+    --color-toallin: #38bdf8;
+    --color-toallin-deep: #7dd3fc;
+    --color-toallin-light: #7dd3fc;
+    --color-toallin-tint: #0c2733;
+    --color-kenny: #fb923c;
+    --color-kenny-bright: #ffb454;
+    --color-kenny-tint: #3a240f;
+    --color-kyle: #34d399;
+    --color-kyle-tint: #0e2c20;
+    --color-cartman: #f87171;
+    --color-cartman-bg: #3a1414;
+    --color-stan: #a78bfa;
+    --color-stan-tint: #241c3d;
+    --tint-0: rgba(255, 255, 255, 0.035);
+    --tint-1: rgba(255, 255, 255, 0.07);
+    --tint-2: rgba(255, 255, 255, 0.1);
+    --tint-3: rgba(255, 255, 255, 0.15);
+    --glass-bg: rgba(20, 20, 22, 0.74);
+  }
+}
+
+/* Utilidades de superposición suave (admiten variantes: hover:tint-2, etc.) */
+@utility tint-0 { background-color: var(--tint-0); }
+@utility tint-1 { background-color: var(--tint-1); }
+@utility tint-2 { background-color: var(--tint-2); }
+@utility tint-3 { background-color: var(--tint-3); }
+
+/* ── Base: fondo plano, sin cuadrícula ───────────────────────────── */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+  color-scheme: light dark;
+}
+
+body {
+  background-color: var(--color-board);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* ── Tarjetas y superficies (estilo Apple Notes / iOS grouped list) ─ */
+.card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.shadow-soft {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 8px 24px -12px rgba(0, 0, 0, 0.12);
+}
+
+.shadow-soft-lg {
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.05),
+    0 16px 36px -16px rgba(0, 0, 0, 0.18);
+}
+
+/* Vidrio translúcido para barras flotantes estilo iOS */
+.glass {
+  background-color: var(--glass-bg);
+  backdrop-filter: saturate(1.6) blur(20px);
+  -webkit-backdrop-filter: saturate(1.6) blur(20px);
+}
+
+/* ── Microconceptos interactivos ─────────────────────────────── */
+.microconcept {
+  color: var(--color-toallin-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-toallin-light);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2.5px;
+  cursor: help;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 3px;
+}
+.microconcept:hover,
+.microconcept:focus-visible {
+  background-color: var(--tint-1);
+  outline: none;
+}
+.microconcept svg {
+  pointer-events: none;
+}
+
+/* ── Referencias cruzadas ────────────────────────────────────── */
+.xref {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--color-stan-tint);
+  color: var(--color-stan);
+  border-radius: 999px;
+  padding: 0.15rem 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: baseline;
+  transition: background-color 0.15s ease;
+}
+.xref:hover {
+  background: var(--color-stan);
+  color: #fff;
+}
+
+/* ── Tipografía de contenido ─────────────────────────────────── */
+.prose-cornell :where(p) {
+  margin-block: 0.85rem;
+  line-height: 1.7;
+}
+.prose-cornell :where(strong) {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.prose-cornell :where(em) {
+  font-style: italic;
+}
+.prose-cornell :where(a:not(.xref):not(.microconcept)) {
+  color: var(--color-toallin-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+/* Términos literales en línea (NULL, CHECK, nombres de columna…): nunca en
+   un recuadro — un recuadro corta la lectura. Se resaltan con negrilla, en
+   el mismo tipo de letra del párrafo. Los bloques de código reales
+   (CodeBlock) no usan esta clase y mantienen su propio estilo monoespaciado. */
+.inline-code {
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: 700;
+  color: var(--color-ink);
+  background: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* ── Fórmulas ────────────────────────────────────────────────── */
+.math {
+  font-family: "Cambria Math", "Latin Modern Math", Georgia, serif;
+  font-style: italic;
+  white-space: nowrap;
+  color: var(--color-ink);
+}
+.math .mathrm {
+  font-style: normal;
+}
+.math sub,
+.math sup {
+  font-size: 0.7em;
+  font-style: normal;
+}
+.math-block {
+  display: block;
+  overflow-x: auto;
+  white-space: normal;
+  text-align: center;
+  font-size: 1.15rem;
+  padding: 0.9rem 0.5rem;
+}
+
+/* ── Scroll horizontal de tablas ─────────────────────────────── */
+.table-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+/* ── Transiciones suaves entre páginas ───────────────────────── */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+[data-anim="in"] { animation: fade-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pop-in           { animation: pop-in 0.16s ease-out both; }
+.sheet-in         { animation: sheet-up 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ── Accesibilidad: movimiento reducido ──────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ── Foco visible global ─────────────────────────────────────── */
+:focus-visible {
+  outline: 2.5px solid var(--color-kenny-bright);
+  outline-offset: 2px;
+}
+
+[hidden] { display: none !important; }

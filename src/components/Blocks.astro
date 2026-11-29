@@ -1,0 +1,151 @@
+---
+/** Renderizador recursivo de bloques de contenido (estilo plano, tipo notas). */
+import type { Block } from '../data/types';
+import { inline, type InlineCtx } from '../lib/inline';
+import { renderMathBlock } from '../lib/math';
+import EvidenceBlock from './EvidenceBlock.astro';
+import BobCard from './BobCard.astro';
+import Comparator from './Comparator.astro';
+import FilterTable from './FilterTable.astro';
+import CodeBlock from './CodeBlock.astro';
+import DataTable from './DataTable.astro';
+
+interface Props {
+  blocks: Block[];
+  /** Desplaza los niveles de encabezado cuando el bloque está anidado. */
+  shift?: number;
+}
+
+const { blocks, shift = 0 } = Astro.props;
+const ctx: InlineCtx = { base: import.meta.env.BASE_URL };
+---
+
+{
+  blocks.map((b) => {
+    switch (b.t) {
+      case 'h': {
+        const lvl = Math.min(4, b.lvl + shift);
+        if (lvl === 2) {
+          return (
+            <h2 id={b.id} class="mt-10 mb-3 scroll-mt-24 text-[1.4rem] leading-tight font-bold text-ink" set:html={inline(b.text, ctx)} />
+          );
+        }
+        if (lvl === 3) {
+          return (
+            <h3
+              id={b.id}
+              class="mt-8 mb-2.5 scroll-mt-24 text-[1.08rem] leading-snug font-semibold text-ink sm:text-[1.15rem]"
+              set:html={inline(b.text, ctx)}
+            />
+          );
+        }
+        return (
+          <h4 id={b.id} class="mt-5 mb-2 scroll-mt-24 text-[0.98rem] font-semibold text-ink" set:html={inline(b.text, ctx)} />
+        );
+      }
+
+      case 'p':
+        return <p class="text-[0.97rem] leading-relaxed text-ink/90" set:html={inline(b.text, ctx)} />;
+
+      case 'ul':
+        return (
+          <ul class="my-3 space-y-2">
+            {b.items.map((it) => (
+              <li class="relative pl-5 text-[0.97rem] leading-relaxed">
+                <span class="absolute top-[0.62em] left-0 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-ink-faint" />
+                <span set:html={inline(it.text, ctx)} />
+                {it.sub && (
+                  <ul class="mt-2 space-y-1.5">
+                    {it.sub.map((s) => (
+                      <li class="relative pl-5 text-[0.93rem] leading-relaxed text-ink/80">
+                        <span class="absolute top-[0.62em] left-0 h-1 w-1 -translate-y-1/2 rounded-full bg-ink-faint/70" />
+                        <span set:html={inline(s.text, ctx)} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        );
+
+      case 'ol':
+        return (
+          <ol class="my-3 space-y-2.5" role="list">
+            {b.items.map((it, i) => (
+              <li class="relative pl-6 text-[0.97rem] leading-relaxed">
+                <span class="absolute top-0 left-0 font-mono text-[0.84em] font-semibold text-ink-faint">{i + 1}.</span>
+                <span set:html={inline(it.text, ctx)} />
+                {it.sub && (
+                  <ul class="mt-2 space-y-1.5">
+                    {it.sub.map((s) => (
+                      <li class="relative pl-5 text-[0.93rem] leading-relaxed text-ink/80">
+                        <span class="absolute top-[0.62em] left-0 h-1 w-1 -translate-y-1/2 rounded-full bg-ink-faint/70" />
+                        <span set:html={inline(s.text, ctx)} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+        );
+
+      case 'table':
+        return <DataTable head={b.head} rows={b.rows} align={b.align} caption={b.caption} />;
+
+      case 'filterTable':
+        return <FilterTable head={b.head} rows={b.rows} filterCol={b.filterCol} label={b.label} />;
+
+      case 'code':
+        return <CodeBlock lang={b.lang} code={b.code} caption={b.caption} />;
+
+      case 'ascii':
+        return (
+          <figure class="my-5">
+            <div class="shadow-soft table-scroll rounded-xl bg-[#21222c]">
+              <pre class="p-4 font-mono text-[0.7rem] leading-[1.45] whitespace-pre text-[#f8f8f2] sm:text-[0.78rem]">{b.code}</pre>
+            </div>
+            {b.caption && <figcaption class="mt-2 text-[0.8rem] text-ink-soft">{b.caption}</figcaption>}
+          </figure>
+        );
+
+      case 'formula':
+        return (
+          <figure class="tint-0 my-5 rounded-xl px-3 py-1">
+            <Fragment set:html={renderMathBlock(b.tex)} />
+            {b.note && (
+              <figcaption class="border-t border-hairline pt-2 pb-2 text-center text-[0.82rem] text-ink-soft" set:html={inline(b.note, ctx)} />
+            )}
+          </figure>
+        );
+
+      case 'quote':
+        return (
+          <blockquote class="my-5 rounded-r-lg border-l-[3px] border-toallin bg-toallin-tint/40 px-4 py-3 text-[0.94rem] leading-relaxed text-ink/90 italic">
+            <span set:html={inline(b.text, ctx)} />
+          </blockquote>
+        );
+
+      case 'warn':
+        return (
+          <div class="my-5 flex gap-3 rounded-xl border-l-[3px] border-cartman bg-cartman-bg px-4 py-3">
+            <span aria-hidden="true" class="mt-0.5 shrink-0 text-base leading-none text-cartman">⚠</span>
+            <p class="text-[0.93rem] leading-relaxed text-cartman" set:html={inline(b.text, ctx)} />
+          </div>
+        );
+
+      case 'evidence':
+        return <EvidenceBlock title={b.title} assets={b.assets} intro={b.intro} body={b.body} />;
+
+      case 'pending':
+        return <BobCard state={b.state} label={b.label} text={b.text} />;
+
+      case 'comparator':
+        return <Comparator title={b.title} note={b.note} panes={b.panes} />;
+
+      default:
+        return null;
+    }
+  })
+}

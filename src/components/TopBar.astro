@@ -1,0 +1,178 @@
+---
+/**
+ * Barra superior compacta (estilo iOS: vidrio translúcido, hairline inferior)
+ * + hoja de Índice para saltar a cualquier bloque / capítulo / subsección.
+ */
+import { AUTHOR, BLOCKS } from '../data/types';
+import { CHAPTERS } from '../data/chapters';
+import { UI_ASSETS } from '../data/assets';
+import { splitSections, chapterCoverUrl, sectionUrl } from '../lib/sections';
+import { normBase, plain, publicUrl } from '../lib/inline';
+
+interface Props {
+  /** Capítulo y sección actuales, para resaltarlos en el índice. */
+  currentChapter?: number;
+  currentSection?: string;
+}
+
+const { currentChapter, currentSection } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const home = normBase(base);
+const avatar = publicUrl(base, UI_ASSETS.avatar);
+
+const BLOCK_TONE: Record<number, string> = {
+  1: 'text-toallin',
+  2: 'text-kenny',
+  3: 'text-kyle',
+};
+---
+
+<header class="glass sticky top-0 z-40 border-b border-hairline">
+  <div class="mx-auto flex max-w-[1180px] items-center justify-between gap-3 px-4 py-2.5 xl:max-w-[1360px] 2xl:max-w-[1540px]">
+    <a href={home} class="flex min-w-0 items-center gap-2.5 no-underline">
+      <img
+        src={avatar}
+        alt={`Avatar de ${AUTHOR.name}`}
+        width="32"
+        height="32"
+        class="h-8 w-8 shrink-0 rounded-full border border-hairline object-cover"
+      />
+      <span class="hidden min-w-0 leading-tight sm:block">
+        <span class="block truncate text-[0.88rem] font-semibold text-ink">{AUTHOR.name}</span>
+      </span>
+    </a>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <button
+        type="button"
+        data-theme-toggle
+        aria-pressed="false"
+        aria-label="Cambiar a modo oscuro"
+        class="flex h-9 w-9 items-center justify-center rounded-full tint-1 text-ink transition-colors hover:tint-2"
+      >
+        <svg data-icon-sun width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="2" />
+          <path
+            d="M12 2.5v2.4M12 19.1v2.4M21.5 12h-2.4M4.9 12H2.5M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+        <svg data-icon-moon style="display: none" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2Z"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        data-index-open
+        data-tour="index"
+        aria-haspopup="dialog"
+        class="flex items-center gap-1.5 rounded-full tint-1 px-3.5 py-1.5 text-[0.82rem] font-medium text-ink transition-colors hover:tint-2"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+          <path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span>Índice</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ── Hoja de Índice ──────────────────────────────────────────── -->
+<div id="index-sheet" hidden class="fixed inset-0 z-[75]" role="dialog" aria-modal="true" aria-label="Índice del portafolio">
+  <div class="absolute inset-0 bg-black/25" data-index-backdrop></div>
+
+  <div
+    class="sheet-in absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-soft-lg sm:top-1/2 sm:right-0 sm:left-1/2 sm:bottom-auto sm:max-h-[78vh] sm:w-[min(32rem,92vw)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
+  >
+    <div class="flex shrink-0 items-center justify-between border-b border-hairline px-5 py-3.5">
+      <p class="text-[0.95rem] font-semibold text-ink">Índice</p>
+      <button
+        type="button"
+        data-index-close
+        aria-label="Cerrar índice"
+        class="-mr-1.5 flex h-7 w-7 items-center justify-center rounded-full tint-1 text-ink-soft hover:tint-2"
+      >
+        ×
+      </button>
+    </div>
+
+    <nav class="min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-label="Capítulos y subsecciones">
+      {
+        BLOCKS.map((bl) => (
+          <div class="px-3 py-2">
+            <p class={`mb-1 text-[0.68rem] font-semibold tracking-wide uppercase ${BLOCK_TONE[bl.id]}`}>
+              Bloque {bl.roman} · {bl.title}
+            </p>
+            <ul class="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline">
+              {bl.chapters.map((n) => {
+                const ch = CHAPTERS.find((c) => c.n === n);
+                if (!ch) {
+                  return (
+                    <li class="px-3.5 py-2.5 text-[0.86rem] text-ink-faint">
+                      <span class="font-mono text-ink-faint">{n}</span> · No disponible
+                    </li>
+                  );
+                }
+                const secs = splitSections(ch);
+                const isCurrentChapter = currentChapter === n;
+                return (
+                  <li class="bg-surface">
+                    <details open={isCurrentChapter}>
+                      <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-[0.86rem] font-medium text-ink">
+                        <span class="min-w-0 flex-1 truncate">
+                          <span class="mr-1.5 font-mono text-ink-soft">{n}</span>
+                          {ch.short}
+                        </span>
+                        <a
+                          href={chapterCoverUrl(base, n)}
+                          class="shrink-0 rounded-full tint-1 px-2.5 py-1 text-[0.72rem] font-medium text-ink-soft no-underline hover:tint-2 hover:text-ink"
+                        >
+                          Ver
+                        </a>
+                      </summary>
+                      <ul class="border-t border-hairline tint-0 px-1.5 py-1.5">
+                        {secs.map((s) => {
+                          const active = isCurrentChapter && currentSection === s.slug;
+                          return (
+                            <li>
+                              <a
+                                href={sectionUrl(base, n, s.slug)}
+                                class={`block truncate rounded-lg px-4 py-2 text-[0.82rem] no-underline ${
+                                  active ? 'bg-toallin-tint font-semibold text-toallin-deep' : 'text-ink-soft hover:tint-1'
+                                }`}
+                              >
+                                <span class="mr-1.5 font-mono">{s.num}</span>
+                                {plain(s.heading)}
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
+      }
+
+      <div class="px-3 py-2">
+        <a
+          href={`${home}final`}
+          class="block rounded-xl border border-hairline bg-stan-tint px-3.5 py-2.5 text-center text-[0.86rem] font-semibold text-stan no-underline"
+        >
+          Cierre del portafolio
+        </a>
+      </div>
+    </nav>
+  </div>
+</div>

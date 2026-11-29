@@ -1,0 +1,56 @@
+---
+/**
+ * Barra flotante inferior (estilo iOS: píldora de vidrio translúcido) para
+ * avanzar o retroceder entre subsecciones, cruzando capítulos sin pasar por
+ * la portada de cada uno. Reemplaza la navegación de tarjetas a ancho completo.
+ */
+interface Props {
+  prevHref: string;
+  nextHref: string;
+  num: string;
+  indexInChapter: number;
+  totalInChapter: number;
+}
+
+const { prevHref, nextHref, num, indexInChapter, totalInChapter } = Astro.props;
+---
+
+<nav
+  class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4"
+  style="padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);"
+  aria-label="Navegación entre subsecciones"
+>
+  <div
+    class="glass shadow-soft-lg pointer-events-auto flex items-center gap-0.5 rounded-full border border-hairline/70 p-1.5"
+    data-tour="nav"
+  >
+    <a
+      href={prevHref}
+      data-nav-prev
+      rel="prev"
+      aria-label="Subsección anterior"
+      class="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:tint-2"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
+
+    <div class="flex min-w-[4.2rem] flex-col items-center px-2 leading-none select-none">
+      <span class="font-mono text-[0.8rem] font-semibold text-ink">{num}</span>
+      <span class="mt-1 text-[0.62rem] text-ink-faint">{indexInChapter} de {totalInChapter}</span>
+    </div>
+
+    <a
+      href={nextHref}
+      data-nav-next
+      rel="next"
+      aria-label="Subsección siguiente"
+      class="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:tint-2"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
+  </div>
+</nav>
