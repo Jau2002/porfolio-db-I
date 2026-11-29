@@ -27,7 +27,7 @@ const startHref = sectionUrl(base, 0, firstSection.slug);
 
 <BaseLayout
   title="Portada"
-  description={`Portafolio técnico interactivo de ${AUTHOR.course} de ${AUTHOR.name}: 10 capítulos en 3 bloques, con evidencias verificadas.`}
+  description={`Portafolio técnico interactivo de ${AUTHOR.course} de ${AUTHOR.name}: 10 capítulos en 3 bloques, con evidencias integradas.`}
   showFooter
 >
   <!-- ── Héroe ───────────────────────────────────────────────── -->
@@ -64,7 +64,7 @@ const startHref = sectionUrl(base, 0, firstSection.slug);
         [
           { k: 'Capítulos', v: `${total}` },
           { k: 'Bloques', v: '3' },
-          { k: 'Evidencias verificadas', v: `${ready}` },
+          { k: 'Evidencias', v: `${ready}` },
         ].map((s) => (
           <div>
             <dd class="text-[1.4rem] leading-none font-semibold text-ink">{s.v}</dd>
@@ -137,7 +137,7 @@ const startHref = sectionUrl(base, 0, firstSection.slug);
         [
           { t: 'Preguntas clave', d: 'Cada subsección abre con sus dudas clave. Púlsalas para ver la respuesta.' },
           { t: 'Microconceptos', d: 'Los términos subrayados despliegan su definición sin sacarte de la lectura.' },
-          { t: 'Evidencias verificadas', d: 'Diagramas y PDFs del semestre, integrados justo bajo el concepto que ilustran.' },
+          { t: 'Evidencias', d: 'Diagramas y PDFs del semestre, integrados justo bajo el concepto que ilustran.' },
           { t: 'Evidencia pendiente', d: 'Donde aún falta un artefacto real, se indica brevemente en lugar de inventarlo.' },
         ].map((f) => (
           <div class="card p-4">

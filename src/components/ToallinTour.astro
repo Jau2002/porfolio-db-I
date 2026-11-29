@@ -9,6 +9,17 @@
 import { UI_ASSETS } from '../data/assets';
 import { publicUrl } from '../lib/inline';
 
+interface Props {
+  /**
+   * `true` en toda subsección (nunca en portada/portafolio/cierre): habilita
+   * el arranque automático la primera vez que alguien llega a leer. Una vez
+   * mostrado (o saltado), `ui.ts` guarda la marca en `localStorage` y no
+   * vuelve a arrancar solo; el botón flotante siempre lo relanza a mano.
+   */
+  autostart?: boolean;
+}
+
+const { autostart = false } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const T = UI_ASSETS.toallin;
 
@@ -69,6 +80,7 @@ const STEPS = [
   role="dialog"
   aria-modal="true"
   aria-label="Guía de uso del portafolio"
+  data-autostart={String(autostart)}
   class="fixed inset-0 z-[70]"
 >
   <div class="absolute inset-0 bg-black/35" data-tour-backdrop></div>
@@ -82,11 +94,15 @@ const STEPS = [
   >
   </div>
 
-  <!-- Globo de Toallín -->
+  <!--
+    Globo de Toallín: posición fija en CSS (no calculada por JS por cada
+    paso), para que nunca "salte" a un lugar inesperado. En móvil ocupa casi
+    todo el ancho, pegado abajo; en escritorio queda anclado a la derecha.
+  -->
   <div
     data-tour-bubble
     tabindex="-1"
-    class="shadow-soft-lg absolute bottom-4 left-1/2 w-[min(30rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-2xl bg-surface sm:bottom-24"
+    class="shadow-soft-lg absolute inset-x-3 bottom-4 w-auto rounded-2xl bg-surface sm:inset-x-auto sm:right-5 sm:bottom-24 sm:left-auto sm:w-[min(28rem,calc(100vw-2.5rem))]"
   >
     {
       STEPS.map((s, i) => (

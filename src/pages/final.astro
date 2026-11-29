@@ -1,33 +1,18 @@
 ---
 /**
- * Página final: reproductor del video de cierre + checklist de pendientes.
+ * Página final: reproductor del video de cierre.
  * El reproductor solo se activa si `UI_ASSETS.videoFinal.available` es `true`;
  * de lo contrario se muestra la nota de evidencia pendiente.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import BobCard from '../components/BobCard.astro';
 import { AUTHOR } from '../data/types';
-import { ASSETS, UI_ASSETS } from '../data/assets';
-import { inline, publicUrl, type InlineCtx } from '../lib/inline';
+import { UI_ASSETS } from '../data/assets';
+import { publicUrl } from '../lib/inline';
 import { chapterCoverUrl } from '../lib/sections';
 
 const base = import.meta.env.BASE_URL;
-const ctx: InlineCtx = { base };
 const video = UI_ASSETS.videoFinal;
-const pendingAssets = Object.values(ASSETS).filter((a) => !a.available);
-
-/** Huecos declarados en el ANEXO MAESTRO DE CONTROL de CONTENT_SPEC.md. */
-const GAPS = [
-  { n: 1, cap: 1, text: '1 diagrama Draw.io (*Antes / Después*) demostrando la corrección de una **Fan Trap** y una **Chasm Trap**.' },
-  { n: 2, cap: 2, text: 'Script SQL ejecutado en PostgreSQL reduciendo `COMPONENTE` (AST-07) u `OPERARIO` (AST-12) bajo **Estrategia 1 vs. Estrategia 4** con prueba real de rechazo de disjunción.' },
-  { n: 3, cap: 2, text: 'Relación N-aria (n ≥ 3) indivisible propia. Cubierto en las reglas de §2.1 (opcional).' },
-  { n: 4, cap: 4, text: '1 consulta verificada en `contabilidad_db` con **Outer Join** y 2–3 expresiones propias en **TRC**.' },
-  { n: 5, cap: 5, text: 'Ejecución real en `contabilidad_db` de **WITH RECURSIVE** sobre `plan_cuenta` con muestra de salida verificada.' },
-  { n: 6, cap: 5, text: 'Ejecución real de **Window Functions** (libro mayor auxiliar con saldo acumulado usando `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`).' },
-  { n: 7, cap: 7, text: 'Benchmark reproducible sobre **1.000.000 de filas** sintéticas comparando salidas reales de **EXPLAIN (ANALYZE, BUFFERS)** (`Seq Scan` vs. B-Tree compuesto vs. índice cubriente `INCLUDE`).' },
-  { n: 8, cap: 8, text: 'Transcripción real de **2 sesiones `psql`** provocando `Non-Repeatable Read`, **Write Skew** (`REPEATABLE READ` vs. rechazo `40001` en `SERIALIZABLE`) y un **Deadlock** (`40P01`).' },
-  { n: 9, cap: 9, text: 'Prueba real del **CONSTRAINT TRIGGER ... DEFERRABLE INITIALLY DEFERRED** rechazando un asiento descuadrado al `COMMIT` y aceptando uno cuadrado.' },
-];
 ---
 
 <BaseLayout title="Cierre del portafolio" description={`Cierre del portafolio de ${AUTHOR.course} de ${AUTHOR.name}.`}>
@@ -74,56 +59,6 @@ const GAPS = [
           <BobCard state="PENDIENTE_DE_EVIDENCIA" label="Video de cierre · video-final.mp4" text={video.missingReason} />
         )
       }
-    </section>
-
-    <!-- ── Activos declarados y ausentes ────────────────────── -->
-    {
-      pendingAssets.length > 0 && (
-        <section class="mt-12">
-          <h2 class="mb-4 text-[1.15rem] font-semibold text-ink">Activos del inventario aún ausentes</h2>
-          <p class="mb-4 text-[0.9rem] leading-relaxed text-ink-soft">
-            Declarados en el Inventario Maestro de <code class="inline-code">CONTENT_SPEC.md</code>, pero no presentes en
-            <code class="inline-code"> public/evidencias/</code>.
-          </p>
-          <ul class="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline">
-            {pendingAssets.map((a) => (
-              <li class="bg-surface px-4 py-3">
-                <p class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span class="rounded-full tint-1 px-2 py-0.5 font-mono text-[0.64rem] font-semibold text-ink-soft">
-                    {a.id}
-                  </span>
-                  <span class="text-[0.88rem] font-medium text-ink">{a.title}</span>
-                </p>
-                <p class="mt-1 text-[0.8rem] leading-relaxed text-ink-soft" set:html={inline(a.missingReason ?? '', ctx)} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
-    <!-- ── Checklist de huecos ──────────────────────────────── -->
-    <section class="mt-12">
-      <h2 class="mb-4 text-[1.15rem] font-semibold text-ink">Checklist de laboratorios pendientes</h2>
-      <p class="mb-4 text-[0.9rem] leading-relaxed text-ink-soft">
-        Los pendientes para cerrar la cobertura empírica, tal como los enumera el Anexo Maestro de Control del autor.
-      </p>
-
-      <ol class="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline">
-        {
-          GAPS.map((g) => (
-            <li class="flex gap-3 bg-surface px-4 py-3">
-              <span class="mt-0.5 shrink-0 font-mono text-[0.78rem] font-semibold text-ink-faint">{g.n}</span>
-              <div class="min-w-0 flex-1">
-                <a href={chapterCoverUrl(base, g.cap)} class="text-[0.72rem] font-semibold text-toallin-deep no-underline">
-                  Cap. {g.cap}
-                </a>
-                <p class="mt-0.5 text-[0.88rem] leading-relaxed text-ink/85" set:html={inline(g.text, ctx)} />
-              </div>
-            </li>
-          ))
-        }
-      </ol>
     </section>
 
     <div class="mt-12">

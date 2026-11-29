@@ -40,9 +40,15 @@ function isEmbeddable(path: string): boolean {
 
 const canEmbed = asset?.embed ? isEmbeddable(asset.embed.path) : false;
 
-const BTN = 'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.78rem] font-semibold no-underline transition-colors';
-const BTN_PRIMARY = `${BTN} bg-toallin-fill text-white hover:opacity-85`;
-const BTN_GHOST = `${BTN} bg-toallin-tint text-toallin-deep hover:opacity-80`;
+/*
+ * Estilo iOS: una sola acción con relleno (azul sólido + texto blanco) y el
+ * resto como enlaces de texto azul lisos, sin píldora de fondo — así no
+ * compiten dos botones "llenos" uno junto al otro.
+ */
+const BTN_PRIMARY =
+  'inline-flex items-center gap-1.5 rounded-full bg-toallin-fill px-3.5 py-1.5 text-[0.78rem] font-semibold text-white no-underline transition-opacity hover:opacity-85';
+const BTN_GHOST =
+  'inline-flex items-center gap-1.5 rounded-full px-1.5 py-1.5 text-[0.78rem] font-semibold text-toallin-deep no-underline transition-opacity hover:opacity-70';
 ---
 
 {

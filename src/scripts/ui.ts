@@ -6,6 +6,7 @@
  */
 
 const STORE_THEME = 'bd1-theme';
+const STORE_TOUR_SEEN = 'bd1-tour-seen';
 
 type Cleanup = () => void;
 let cleanups: Cleanup[] = [];
@@ -325,68 +326,17 @@ function initTour(): void {
 
   let i = 0;
 
-  /** Restaura la posición por defecto del globo (abajo, centrado). */
-  const resetBubblePosition = (): void => {
-    bubble.style.top = '';
-    bubble.style.left = '';
-    bubble.style.right = '';
-    bubble.style.bottom = '';
-    bubble.style.transform = '';
-    // La clase `-translate-x-1/2` de Tailwind v4 usa la propiedad CSS
-    // `translate` (no `transform`); hay que limpiarla aparte o el globo
-    // queda desplazado medio ancho hacia la izquierda sin que se note en
-    // `transform`.
-    bubble.style.translate = '';
-  };
-
   /**
-   * Coloca el globo cerca del elemento señalado sin que se salga nunca de
-   * la pantalla. En vez de centrarlo sobre el objetivo (lo que lo empuja
-   * fuera del borde izquierdo cuando el objetivo ya está a la izquierda,
-   * como la columna de preguntas clave), lo ancla al lado derecho de la
-   * ventana y solo ajusta su altura para quedar a la par del objetivo.
+   * Resalta el elemento del paso actual con el recuadro luminoso. La
+   * posición del globo de texto es siempre la misma (fijada en CSS, ver
+   * ToallinTour.astro): nunca se calcula por JS, así nunca "salta" a un
+   * lugar inesperado entre un paso y otro.
    */
-  const positionBubble = (el: HTMLElement | null): void => {
-    if (!el) {
-      resetBubblePosition();
-      return;
-    }
-
-    const margin = 16;
-    const bw = bubble.offsetWidth;
-    const bh = bubble.offsetHeight;
-
-    // En pantallas angostas no hay espacio para anclar a la derecha:
-    // se mantiene la posición por defecto (hoja inferior a todo el ancho).
-    if (window.innerWidth < 640 || bw > window.innerWidth - margin * 2) {
-      resetBubblePosition();
-      return;
-    }
-
-    const r = el.getBoundingClientRect();
-    let top = r.top + r.height / 2 - bh / 2;
-    top = Math.max(margin, Math.min(top, window.innerHeight - bh - margin));
-
-    // Se calcula el `left` en píxeles directamente (en vez de usar `right`)
-    // para no depender de cómo cada motor resuelve `left:auto` + `right` +
-    // un ancho ya fijado por una clase Tailwind — ese cálculo puede quedar
-    // sobre-restringido y el navegador termina ignorando `right`.
-    const left = Math.max(margin, window.innerWidth - margin - bw);
-
-    bubble.style.right = 'auto';
-    bubble.style.left = `${Math.round(left)}px`;
-    bubble.style.top = `${Math.round(top)}px`;
-    bubble.style.bottom = 'auto';
-    bubble.style.transform = 'none';
-    bubble.style.translate = '0';
-  };
-
   const highlight = (sel: string | undefined): void => {
     document.querySelectorAll('[data-tour-active]').forEach((n) => n.removeAttribute('data-tour-active'));
     const el = sel ? document.querySelector<HTMLElement>(sel) : null;
     if (!el) {
       if (spot) spot.hidden = true;
-      positionBubble(null);
       return;
     }
     el.setAttribute('data-tour-active', '');
@@ -399,7 +349,6 @@ function initTour(): void {
       spot.style.width = `${r.width + pad * 2}px`;
       spot.style.height = `${r.height + pad * 2}px`;
     }
-    positionBubble(el);
   };
 
   const render = (): void => {
@@ -464,6 +413,27 @@ function initTour(): void {
   on(window, 'resize', () => {
     if (!tour.hidden) highlight(steps[i]?.dataset.target);
   });
+
+  // Arranque automático: solo la primera vez que se llega a leer una
+  // subsección, nunca en la portada/portafolio/cierre (esas páginas no
+  // pasan `data-autostart="true"`). Se marca como "visto" de inmediato,
+  // antes de abrir, para que no pueda volver a dispararse solo.
+  if (tour.dataset.autostart === 'true') {
+    let seen = false;
+    try {
+      seen = localStorage.getItem(STORE_TOUR_SEEN) === '1';
+    } catch {
+      /* almacenamiento no disponible: se deja ver igualmente esta vez */
+    }
+    if (!seen) {
+      try {
+        localStorage.setItem(STORE_TOUR_SEEN, '1');
+      } catch {
+        /* ignorar: en el peor caso se repetiría en la próxima carga */
+      }
+      window.setTimeout(open, 700);
+    }
+  }
 }
 
 /* ────────────────────────────────────────────────────────────────
