@@ -6,7 +6,6 @@
  */
 
 const STORE_THEME = 'bd1-theme';
-const STORE_TOUR_SEEN = 'bd1-tour-seen';
 
 type Cleanup = () => void;
 let cleanups: Cleanup[] = [];
@@ -414,25 +413,12 @@ function initTour(): void {
     if (!tour.hidden) highlight(steps[i]?.dataset.target);
   });
 
-  // Arranque automático: solo la primera vez que se llega a leer una
-  // subsección, nunca en la portada/portafolio/cierre (esas páginas no
-  // pasan `data-autostart="true"`). Se marca como "visto" de inmediato,
-  // antes de abrir, para que no pueda volver a dispararse solo.
+  // Arranque automático: únicamente en la primera subsección del recorrido
+  // (Cap. 0 · 0.1), que es la única página que pasa `data-autostart="true"`.
+  // Se dispara en CADA visita, no solo la primera: ese punto es el comienzo
+  // del portafolio y la guía debe estar ahí para quien llegue de nuevo.
   if (tour.dataset.autostart === 'true') {
-    let seen = false;
-    try {
-      seen = localStorage.getItem(STORE_TOUR_SEEN) === '1';
-    } catch {
-      /* almacenamiento no disponible: se deja ver igualmente esta vez */
-    }
-    if (!seen) {
-      try {
-        localStorage.setItem(STORE_TOUR_SEEN, '1');
-      } catch {
-        /* ignorar: en el peor caso se repetiría en la próxima carga */
-      }
-      window.setTimeout(open, 700);
-    }
+    window.setTimeout(open, 700);
   }
 }
 

@@ -17,9 +17,11 @@ interface Props {
    * vuelve a arrancar solo; el botón flotante siempre lo relanza a mano.
    */
   autostart?: boolean;
+  /** `false` en portada y cierre: allí el botón flotante solo estorba. */
+  showFab?: boolean;
 }
 
-const { autostart = false } = Astro.props;
+const { autostart = false, showFab = true } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const T = UI_ASSETS.toallin;
 
@@ -62,16 +64,31 @@ const STEPS = [
 ] as const;
 ---
 
-<!-- Botón flotante (FAB) siempre disponible -->
-<button
-  type="button"
-  id="toallin-fab"
-  aria-label="¿Necesitas ayuda? Repetir guía"
-  title="¿Necesitas ayuda? Repetir guía"
-  class="shadow-soft-lg fixed right-5 bottom-24 z-50 flex h-[5.5rem] w-[5.5rem] items-center justify-center rounded-full bg-surface ring-2 ring-stan/60 transition-transform hover:-translate-y-0.5 hover:scale-105"
->
-  <img src={publicUrl(base, T.saludo)} alt="" aria-hidden="true" width="72" height="72" class="pointer-events-none h-[4.5rem] w-[4.5rem] object-contain" />
-</button>
+<!--
+  Botón flotante (FAB), disponible en las páginas con recorrido.
+  Lleva `border` y no `ring`: `shadow-soft-lg` ya escribe `box-shadow`, que es
+  donde Tailwind pinta el anillo, y lo dejaba invisible.
+-->
+{
+  showFab && (
+    <button
+      type="button"
+      id="toallin-fab"
+      aria-label="¿Necesitas ayuda? Repetir guía"
+      title="¿Necesitas ayuda? Repetir guía"
+      class="shadow-soft-lg fixed right-8 bottom-24 z-50 flex h-[6.5rem] w-[6.5rem] items-center justify-center rounded-full border-2 border-stan/70 bg-surface transition-transform hover:-translate-y-0.5 hover:scale-105 sm:right-12"
+    >
+      <img
+        src={publicUrl(base, T.saludo)}
+        alt=""
+        aria-hidden="true"
+        width="88"
+        height="88"
+        class="pointer-events-none h-[5.5rem] w-[5.5rem] object-contain"
+      />
+    </button>
+  )
+}
 
 <!-- Tour -->
 <div

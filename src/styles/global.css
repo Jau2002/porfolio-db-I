@@ -227,7 +227,10 @@ body {
 .prose-cornell :where(em) {
   font-style: italic;
 }
-.prose-cornell :where(a:not(.xref):not(.microconcept)) {
+/* `.asset-btn` queda fuera: los botones de evidencia traen su propio relleno
+   y su propio color de texto. Sin esta excepción el texto blanco de "Ver PDF"
+   se repintaba de azul claro sobre el relleno azul y quedaba ilegible. */
+.prose-cornell :where(a:not(.xref):not(.microconcept):not(.asset-btn)) {
   color: var(--color-toallin-deep);
   font-weight: 600;
   text-decoration: underline;

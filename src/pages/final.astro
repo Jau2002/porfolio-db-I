@@ -12,7 +12,11 @@ const base = import.meta.env.BASE_URL;
 const video = UI_ASSETS.videoFinal;
 ---
 
-<BaseLayout title="Cierre del portafolio" description={`Cierre del portafolio de ${AUTHOR.course} de ${AUTHOR.name}.`}>
+<BaseLayout
+  title="Cierre del portafolio"
+  description={`Cierre del portafolio de ${AUTHOR.course} de ${AUTHOR.name}.`}
+  tourFab={false}
+>
   <div class="mx-auto max-w-[760px] px-4 pt-12 pb-16 sm:px-6">
     <p class="mb-2 text-[0.8rem] font-semibold text-stan">Fin del recorrido</p>
     <h1 class="text-[2rem] leading-[1.15] font-bold text-ink sm:text-[2.3rem]">Cierre del portafolio</h1>

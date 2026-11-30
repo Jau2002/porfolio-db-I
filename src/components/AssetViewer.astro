@@ -46,9 +46,9 @@ const canEmbed = asset?.embed ? isEmbeddable(asset.embed.path) : false;
  * compiten dos botones "llenos" uno junto al otro.
  */
 const BTN_PRIMARY =
-  'inline-flex items-center gap-1.5 rounded-full bg-toallin-fill px-3.5 py-1.5 text-[0.78rem] font-semibold text-white no-underline transition-opacity hover:opacity-85';
+  'asset-btn inline-flex items-center gap-1.5 rounded-full bg-toallin-fill px-3.5 py-1.5 text-[0.78rem] font-semibold text-white no-underline transition-opacity hover:opacity-85';
 const BTN_GHOST =
-  'inline-flex items-center gap-1.5 rounded-full px-1.5 py-1.5 text-[0.78rem] font-semibold text-toallin-deep no-underline transition-opacity hover:opacity-70';
+  'asset-btn inline-flex items-center gap-1.5 rounded-full border border-hairline px-3.5 py-1.5 text-[0.78rem] font-semibold text-toallin-deep no-underline transition-colors hover:bg-toallin-tint';
 ---
 
 {

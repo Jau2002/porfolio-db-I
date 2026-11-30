@@ -22,6 +22,12 @@ interface Props {
   showFooter?: boolean;
   /** Habilita el arranque automático del tour (solo subsecciones; ver ToallinTour.astro). */
   tourAutostart?: boolean;
+  /**
+   * Muestra el botón flotante de Toallín. Se apaga en la portada y en la
+   * página de cierre: allí no hay recorrido que guiar y el botón solo tapa
+   * contenido.
+   */
+  tourFab?: boolean;
 }
 
 const {
@@ -33,6 +39,7 @@ const {
   bare = false,
   showFooter = false,
   tourAutostart = false,
+  tourFab = true,
 } = Astro.props;
 const base = normBase(import.meta.env.BASE_URL);
 const desc = description ?? `Portafolio técnico de ${AUTHOR.course} · ${AUTHOR.name} · ${AUTHOR.subtitle}`;
@@ -112,7 +119,7 @@ const desc = description ?? `Portafolio técnico de ${AUTHOR.course} · ${AUTHOR
 
     <PopupSystem chapter={chapter} />
     <Lightbox />
-    <ToallinTour autostart={tourAutostart} />
+    <ToallinTour autostart={tourAutostart} showFab={tourFab} />
 
     <script>
       import '../scripts/ui.ts';
