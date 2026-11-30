@@ -28,17 +28,36 @@ const video = UI_ASSETS.videoFinal;
       <figure class="shadow-soft overflow-hidden rounded-2xl bg-black">
         <video
           data-final-video
-          src={publicUrl(base, video.path)}
           controls
           muted
           playsinline
           preload="metadata"
           class="aspect-video w-full bg-black"
         >
+          <source src={publicUrl(base, video.path)} type="video/mp4" />
           Tu navegador no admite el elemento <code class="inline-code">video</code>.
         </video>
+
+        <!-- Visible solo si el navegador no logra cargar la fuente. -->
+        <p
+          data-video-error
+          hidden
+          class="px-4 py-3 text-[0.82rem] leading-relaxed text-amber-200"
+        >
+          El reproductor incrustado no pudo cargar el archivo. Ábrelo directamente con el enlace de
+          abajo; si acabas de abrir esta página, recárgala forzando el caché (<kbd>Ctrl</kbd> +
+          <kbd>Shift</kbd> + <kbd>R</kbd>).
+        </p>
+
         <figcaption class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <span class="text-[0.72rem] text-slate-400">{video.path}</span>
+          <a
+            href={publicUrl(base, video.path)}
+            target="_blank"
+            rel="noopener"
+            class="text-[0.72rem] text-slate-300 underline decoration-slate-500 underline-offset-2 hover:text-white"
+          >
+            Abrir {video.path} en una pestaña nueva
+          </a>
           <button
             type="button"
             data-mute-toggle

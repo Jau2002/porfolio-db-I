@@ -292,6 +292,48 @@ export const ASSETS: Record<string, Asset> = {
     docs: [{ path: EV + '06_Conexion_Aplicacion_Web.pdf', format: 'pdf', label: '06_Conexion_Aplicacion_Web.pdf' }],
     available: true,
   },
+
+  'AST-30': {
+    id: 'AST-30',
+    title: 'Plan Ingenuo · Filtrar al Final',
+    image: { path: EV + 'plan-ingenuo.png', format: 'png', label: 'plan-ingenuo.png' },
+    available: true,
+  },
+
+  'AST-31': {
+    id: 'AST-31',
+    title: 'Plan Optimizado · Empujar la Selección hacia las Hojas',
+    image: { path: EV + 'plan-optimizado.png', format: 'png', label: 'plan-optimizado.png' },
+    available: true,
+  },
+
+  'AST-32': {
+    id: 'AST-32',
+    title: 'Anatomía Interna de una Página Heap de 8 KB',
+    image: { path: EV + 'estructura-fisica.png', format: 'png', label: 'estructura-fisica.png' },
+    available: true,
+  },
+
+  'AST-33': {
+    id: 'AST-33',
+    title: 'Estructura de un Índice B+Tree de Tres Niveles',
+    image: { path: EV + 'tree-b-plus.png', format: 'png', label: 'tree-b-plus.png' },
+    available: true,
+  },
+
+  'AST-34': {
+    id: 'AST-34',
+    title: 'Flujo del Write-Ahead Log en una Escritura Confirmada',
+    image: { path: EV + 'wal.png', format: 'png', label: 'wal.png' },
+    available: true,
+  },
+
+  'AST-35': {
+    id: 'AST-35',
+    title: 'Proyección Dimensional · Esquema Estrella de `contabilidad_db`',
+    image: { path: EV + 'esquema-estrella.png', format: 'png', label: 'esquema-estrella.png' },
+    available: true,
+  },
 };
 
 /** Activos de interfaz. `videoFinal.available` controla el reproductor del cierre. */

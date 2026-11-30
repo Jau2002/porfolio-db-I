@@ -148,18 +148,11 @@ export const cap4: Chapter = {
     { t: 'p', text: '**Empujar $\\pi$**, conservando atributos proyectados y llaves de unión:' },
     { t: 'formula', tex: '\\pi_{L}(R \\bowtie S) \\equiv \\pi_{L}\\big(\\pi_{L_1}(R) \\bowtie \\pi_{L_2}(S)\\big)' },
     {
-      t: 'ascii',
-      caption: 'El mismo resultado lógico con dos planes físicos de costo muy distinto',
-      code: `PLAN INGENUO (filtrar al final):                 PLAN OPTIMIZADO (empujar σ hacia las hojas):
-
-        σ_{clase='INGRESO'}                                       ⋈
-                 │                                              /   \\
-                 ⋈                                           MOV     ⋈
-               /   \\                                               /   \\
-             ⋈      TC (6 filas)                                 PC     σ_{clase='INGRESO'}
-           /   \\                                              (500 f)          │
-         MOV    PC (500 filas)                                                TC (6 → 1 fila)
-      (1M filas)`,
+      t: 'evidence',
+      title: 'Dos Árboles Algebraicos para el Mismo Resultado Lógico',
+      intro:
+        'El mismo resultado lógico con dos planes físicos de costo muy distinto. En el plan ingenuo los dos `JOIN` se materializan completos sobre el millón de filas de `MOVIMIENTO` y la selección se aplica al final; en el plan optimizado la selección baja hasta `TIPO_COMPROBANTE`, que pasa de 6 filas a 1 antes de participar en la unión.',
+      assets: ['AST-30', 'AST-31'],
     },
     {
       t: 'p',

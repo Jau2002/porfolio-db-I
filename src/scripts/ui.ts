@@ -491,6 +491,16 @@ function initVideo(): void {
   const label = btn.querySelector<HTMLElement>('[data-mute-label]');
   const icon = btn.querySelector<HTMLElement>('[data-mute-icon]');
 
+  // Si la fuente no se puede decodificar o no llega, mostramos el aviso con el
+  // enlace directo en lugar de dejar el reproductor en negro y sin explicación.
+  const fallback = document.querySelector<HTMLElement>('[data-video-error]');
+  const source = video.querySelector('source');
+  const showFallback = (): void => {
+    if (fallback) fallback.hidden = false;
+  };
+  on(video, 'error', showFallback);
+  if (source) on(source, 'error', showFallback);
+
   const sync = (): void => {
     const muted = video.muted || video.volume === 0;
     btn.setAttribute('aria-pressed', String(muted));

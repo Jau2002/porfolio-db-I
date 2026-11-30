@@ -254,16 +254,11 @@ export const cap8: Chapter = {
       text: '**Principio del WAL:** *Ninguna página de datos modificada puede escribirse al disco principal antes de que el registro de su cambio haya sido escrito y sincronizado en el archivo secuencial de bitácora (WAL).*',
     },
     {
-      t: 'ascii',
-      caption: 'Flujo de una escritura confirmada: el WAL se sincroniza antes de responder al cliente',
-      code: `[ Transacción UPDATE / INSERT ]
-       │
-       ├──► 1. Modifica página en RAM (Shared Buffers) — instantáneo
-       ├──► 2. Escribe registro secuencial en WAL Buffer
-       └──► 3. Al COMMIT: fuerza escritura física del WAL a disco (fsync) ──► OK al cliente
-                                                                                │
-       (En segundo plano, asíncrono)                                            ▼
-       └──► 4. Checkpoint vuelca páginas sucias de RAM al archivo Heap`,
+      t: 'evidence',
+      title: 'Flujo de una Escritura Confirmada bajo WAL',
+      intro:
+        'El WAL se sincroniza a disco antes de responder al cliente; el volcado de las páginas sucias al archivo *heap* ocurre después, en segundo plano, durante el *checkpoint*.',
+      assets: ['AST-34'],
     },
     {
       t: 'ul',

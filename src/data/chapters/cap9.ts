@@ -325,27 +325,11 @@ CONTEXT:  PL/pgSQL function fn_verificar_partida_doble() line 13 at RAISE
       text: 'Para analítica gerencial (ej. evolución mensual de gastos por centro de costo, clase PUC y tercero durante 5 años), el esquema 3FN de `contabilidad_db` (`AST-17`) se proyecta de forma natural a un **Esquema Estrella**:',
     },
     {
-      t: 'ascii',
-      caption: 'Proyección a esquema estrella: una tabla de hechos rodeada de dimensiones desnormalizadas',
-      code: `                       [ dim_tiempo ]
-                     (sk_tiempo, fecha,
-                      mes, trimestre, anio,
-                      periodo_contable)
-                              │
-                              ▼
-[ dim_cuenta ] ──► [ fact_movimientos ] ◄── [ dim_tercero ]
-(sk_cuenta,         (sk_tiempo,              (sk_tercero,
- codigo_puc,         sk_cuenta,               documento,
- nombre_cuenta,      sk_tercero,              nombre,
- clase_puc,          sk_centro_costo,         tipo_tercero)
- naturaleza,         sk_empresa,
- rubro_nivel_1..N)   debe, haber,
-                     monto_neto)
-                              ▲
-                              │
-                    [ dim_centro_costo ]
-                  (sk_centro_costo, codigo,
-                   nombre_area)`,
+      t: 'evidence',
+      title: 'Proyección a Esquema Estrella de `contabilidad_db`',
+      intro:
+        'Una tabla de hechos rodeada de dimensiones desnormalizadas: `fact_movimientos` conserva solo claves sustitutas y métricas aditivas, y cada dimensión aplana en una sola tabla la jerarquía que en 3FN estaba repartida en varias.',
+      assets: ['AST-35'],
     },
     {
       t: 'ul',

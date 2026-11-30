@@ -63,19 +63,11 @@ export const cap7: Chapter = {
       text: 'Un RDBMS no guarda las tablas como listas en memoria, sino como archivos de datos divididos en bloques fijos llamados **páginas** (*pages* o *blocks*, de **8 KB** por defecto en PostgreSQL) dentro del área de datos principal llamada **{{Heap|g-heap}}**.',
     },
     {
-      t: 'ascii',
-      caption: 'Anatomía interna de una página heap (8 KB en PostgreSQL)',
-      code: `+-------------------------------------------------------------------------+
-| Page Header (24 bytes): LSN del WAL, punteros a espacio libre, flags    |
-+-------------------------------------------------------------------------+
-| ItemIdData (Array de punteros de 4 bytes -> crece hacia abajo ↓)        |
-| [ptr 1][ptr 2][ptr 3] ...                                               |
-+-------------------------------------------------------------------------+
-|                        ESPACIO LIBRE DE LA PÁGINA                       |
-+-------------------------------------------------------------------------+
-|                      ... [Tupla 3][Tupla 2][Tupla 1]                    |
-| (Tuplas físicas con encabezado de 23 bytes + datos -> crecen arriba ↑)  |
-+-------------------------------------------------------------------------+`,
+      t: 'evidence',
+      title: 'Anatomía Interna de una Página Heap de 8 KB',
+      intro:
+        'El encabezado y el array de punteros crecen hacia abajo mientras las tuplas crecen hacia arriba: cuando ambos extremos se encuentran, la página está llena y el motor debe asignar una nueva.',
+      assets: ['AST-32'],
     },
     {
       t: 'ul',
@@ -101,18 +93,11 @@ export const cap7: Chapter = {
       text: 'El índice estándar de los RDBMS (denominado `B-Tree`, implementado técnicamente como un **B+ Tree** con concurrencia optimizada *Lehman-Yao*) es un árbol **balanceado** de alto grado de ramificación (*fan-out*):',
     },
     {
-      t: 'ascii',
-      caption: 'Un árbol de 3 niveles indexa decenas de millones de filas',
-      code: `                       [ Nodo Raíz (Página 8 KB) ]
-                         (claves guía: 500 | 1200)
-                        /            |            \\
-                       ▼             ▼             ▼
-           [ Nodo Interno ]   [ Nodo Interno ]   [ Nodo Interno ]
-            (100 | 300)        (700 | 950)        (1500 | 2000)
-              /    |   \\
-             ▼     ▼    ▼
-       [Hoja 1] ↔ [Hoja 2] ↔ [Hoja 3] ↔ ... (lista doblemente enlazada)
-       (clave + ctid hacia Heap)`,
+      t: 'evidence',
+      title: 'Estructura de un B+Tree de Tres Niveles',
+      intro:
+        'Un árbol de 3 niveles indexa decenas de millones de filas. Las claves guía de la raíz y los nodos internos solo dirigen el descenso; las claves reales y sus `ctid` hacia el *heap* viven únicamente en las hojas, enlazadas entre sí como lista doblemente enlazada.',
+      assets: ['AST-33'],
     },
     { t: 'h', lvl: 3, text: 'Propiedades que Explican su Velocidad' },
     {
