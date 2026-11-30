@@ -277,10 +277,139 @@ export const cap8: Chapter = {
       ],
     },
     {
-      t: 'pending',
-      state: 'PENDIENTE_DE_EVIDENCIA',
-      label: 'HUECO #8 · Demos de 2 sesiones en PostgreSQL',
-      text: 'No existen todavía en el portafolio transcripciones ejecutadas de dos terminales simultáneas (`psql`) provocando y verificando en `contabilidad_db`: (a) `Non-Repeatable Read` bajo `READ COMMITTED` vs. inmunidad bajo `REPEATABLE READ`, (b) `Write Skew` bajo `REPEATABLE READ` vs. rechazo `40001` bajo `SERIALIZABLE`, y (c) un `Deadlock` (`40P01`) con dos cuentas en orden cruzado. Pendiente para el autor ejecutar y adjuntar las capturas/logs reales.',
+      t: 'evidence',
+      title: 'Laboratorio Ejecutado · Dos Sesiones `psql` Simultáneas',
+      assets: [],
+      intro:
+        'Tres anomalías provocadas y verificadas en **PostgreSQL 18.6** sobre `contabilidad_db` con dos clientes `psql` concurrentes (`scripts/labs/08_run.sh`; el orden entre sesiones lo marca `pg_sleep`). Las transcripciones son la salida literal de cada terminal.',
+      body: [
+        { t: 'h', lvl: 3, text: '(a) Lectura no repetible · `READ COMMITTED` vs. `REPEATABLE READ`' },
+        {
+          t: 'comparator',
+          title: 'La misma secuencia, dos niveles de aislamiento',
+          note: 'La sesión 1 lee la misma fila dos veces; entre ambas lecturas la sesión 2 confirma un `UPDATE` de 100.000,00 a 250.000,00.',
+          panes: [
+            {
+              label: 'READ COMMITTED · anomalía',
+              body: [
+                {
+                  t: 'code',
+                  lang: 'text',
+                  caption: 'Sesión 1 · salida real',
+                  code: `[S1] BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED
+[S1] lectura #1 del movimiento del asiento 9903:
+ debe_lectura_1
+----------------
+      100000.00
+
+[S1] lectura #2 de la MISMA fila, ya con la sesion 2 confirmada:
+ debe_lectura_2
+----------------
+      250000.00
+
+[S1] COMMIT`,
+                },
+                {
+                  t: 'p',
+                  text: 'Dentro de **una sola transacción**, la misma fila devolvió dos valores distintos. Cualquier cálculo hecho con la primera lectura quedó obsoleto sin aviso.',
+                },
+              ],
+            },
+            {
+              label: 'REPEATABLE READ · inmune',
+              body: [
+                {
+                  t: 'code',
+                  lang: 'text',
+                  caption: 'Sesión 1 · salida real',
+                  code: `[S1] BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ
+[S1] lectura #1 del movimiento del asiento 9903:
+ debe_lectura_1
+----------------
+      100000.00
+
+[S1] lectura #2 de la MISMA fila, ya con la sesion 2 confirmada:
+ debe_lectura_2
+----------------
+      100000.00
+
+[S1] COMMIT`,
+                },
+                {
+                  t: 'p',
+                  text: 'La sesión 2 confirmó igualmente su `UPDATE` (`[S2] COMMIT confirmado (debe = 250000.00)`), pero la sesión 1 siguió leyendo su **{{snapshot|g-snapshot-isolation}}** del inicio.',
+                },
+              ],
+            },
+          ],
+        },
+        { t: 'h', lvl: 3, text: '(b) *Write Skew* · `REPEATABLE READ` vs. `SERIALIZABLE`' },
+        {
+          t: 'p',
+          text: 'Invariante de negocio: el saldo de `110510` (CAJA MENOR) no puede quedar negativo. No es declarable como `CHECK` porque depende de la **suma de otras filas** de la misma tabla. Saldo inicial: `5.000.000,00`. Las dos sesiones leen el saldo, cada una decide que alcanza para retirar `3.000.000,00` y cada una escribe **filas distintas**.',
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'REPEATABLE READ · las dos transacciones confirman',
+          code: `[S1] lee el saldo disponible:        [S2] lee el saldo disponible:
+ saldo_visto                          saldo_visto
+-------------                        -------------
+  5000000.00                           5000000.00
+
+[S1] COMMIT                          [S2] COMMIT
+
+ saldo_final_110510
+--------------------
+        -1000000.00`,
+        },
+        {
+          t: 'warn',
+          text: 'Ninguna de las dos transacciones tocó la fila que la otra modificó, así que el control de versiones no vio conflicto alguno: **ambas confirmaron y el invariante quedó roto en −1.000.000,00**. Esto es precisamente lo que `REPEATABLE READ` (*Snapshot Isolation*) no promete evitar.',
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'SERIALIZABLE · la misma secuencia, rechazo real con SQLSTATE 40001',
+          code: `[S2] decide retirar 3.000.000 e inserta su asiento 9912:
+psql:08b_writeskew_sesion2.sql:21: ERROR:  40001: could not serialize access due to
+        read/write dependencies among transactions
+DETAIL:  Reason code: Canceled on identification as a pivot, during write.
+HINT:  The transaction might succeed if retried.
+LOCATION:  OnConflict_CheckForSerializationFailure, predicate.c:4668
+
+ saldo_final_110510
+--------------------
+         2000000.00`,
+        },
+        {
+          t: 'p',
+          text: 'El detector de **{{dependencias de lectura/escritura|g-ssi}}** identificó a la sesión 2 como *pivote* del ciclo y la canceló. Sobrevive un único retiro y el saldo queda en `2.000.000,00`, el valor que habría producido cualquier ejecución secuencial. El precio es que la aplicación **debe reintentar** ante `40001`.',
+        },
+        { t: 'h', lvl: 3, text: '(c) *Deadlock* en orden cruzado · SQLSTATE `40P01`' },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Sesión 1 toma 110505 → 110510; sesión 2 toma 110510 → 110505',
+          code: `[S1] UPDATE plan_cuenta 110505 (toma el bloqueo de fila)
+[S2] UPDATE plan_cuenta 110510 (toma el bloqueo de fila)
+[S1] UPDATE plan_cuenta 110510 (la sesion 2 ya la tiene bloqueada)
+[S2] UPDATE plan_cuenta 110505 (la sesion 1 ya la tiene bloqueada)
+
+psql:08c_deadlock_sesion1.sql:13: ERROR:  40P01: deadlock detected
+DETAIL:  Process 2972 waits for ShareLock on transaction 1168; blocked by process 29116.
+Process 29116 waits for ShareLock on transaction 1167; blocked by process 2972.
+HINT:  See server log for query details.
+CONTEXT:  while updating tuple (0,32) in relation "plan_cuenta"
+LOCATION:  DeadLockReport, deadlock.c:1138
+
+[S2] COMMIT`,
+        },
+        {
+          t: 'p',
+          text: 'El detector de interbloqueos encontró el ciclo en el grafo de espera y **abortó una de las dos transacciones** (la víctima la elige el motor; aquí fue la sesión 1). La sesión 2 confirmó con normalidad. La defensa de diseño es siempre la misma: **ordenar los bloqueos de forma canónica** —por ejemplo, siempre por `id_cuenta` ascendente— para que el ciclo no pueda formarse.',
+        },
+      ],
     },
   ],
 

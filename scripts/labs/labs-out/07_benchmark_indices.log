@@ -1,0 +1,67 @@
+psql:07_benchmark_indices.sql:14: NOTICE:  index "ix_bm_btree" does not exist, skipping
+psql:07_benchmark_indices.sql:15: NOTICE:  index "ix_bm_cubriente" does not exist, skipping
+ filas_en_movimiento | tamano_heap 
+---------------------+-------------
+             1000016 | 81 MB
+
+=== (A) SIN INDICE · Seq Scan ======================================
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=17564.60..17564.61 rows=1 width=40) (actual time=28.464..32.217 rows=1.00 loops=1)
+   Buffers: shared hit=10310
+   ->  Gather  (cost=17564.37..17564.58 rows=2 width=40) (actual time=28.394..32.212 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=10310
+         ->  Partial Aggregate  (cost=16564.37..16564.38 rows=1 width=40) (actual time=12.185..12.186 rows=1.00 loops=3)
+               Buffers: shared hit=10310
+               ->  Parallel Seq Scan on movimiento  (cost=0.00..16560.10 rows=854 width=5) (actual time=0.020..12.133 rows=670.00 loops=3)
+                     Filter: ((id_centro_costo = 8) AND (id_tercero = 11))
+                     Rows Removed by Filter: 332669
+                     Buffers: shared hit=10310
+ Planning:
+   Buffers: shared hit=35
+ Planning Time: 0.117 ms
+ Execution Time: 32.238 ms
+
+=== (B) B-TREE COMPUESTO · Index Scan ==============================
+ tamano_indice_btree 
+---------------------
+ 7128 kB
+
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=5106.13..5106.14 rows=1 width=40) (actual time=1.048..1.049 rows=1.00 loops=1)
+   Buffers: shared hit=972 read=5
+   ->  Bitmap Heap Scan on movimiento  (cost=29.18..5096.00 rows=2025 width=5) (actual time=0.257..0.894 rows=2010.00 loops=1)
+         Recheck Cond: ((id_centro_costo = 8) AND (id_tercero = 11))
+         Heap Blocks: exact=969
+         Buffers: shared hit=972 read=5
+         ->  Bitmap Index Scan on ix_bm_btree  (cost=0.00..28.68 rows=2025 width=0) (actual time=0.191..0.191 rows=2010.00 loops=1)
+               Index Cond: ((id_centro_costo = 8) AND (id_tercero = 11))
+               Index Searches: 1
+               Buffers: shared hit=3 read=5
+ Planning:
+   Buffers: shared hit=12
+ Planning Time: 0.099 ms
+ Execution Time: 1.063 ms
+
+=== (C) INDICE CUBRIENTE INCLUDE · Index Only Scan =================
+ tamano_indice_cubriente 
+-------------------------
+ 43 MB
+
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=99.50..99.51 rows=1 width=40) (actual time=0.301..0.301 rows=1.00 loops=1)
+   Buffers: shared hit=1 read=14
+   ->  Index Only Scan using ix_bm_cubriente on movimiento  (cost=0.42..89.29 rows=2043 width=6) (actual time=0.036..0.208 rows=2010.00 loops=1)
+         Index Cond: ((id_centro_costo = 8) AND (id_tercero = 11))
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=1 read=14
+ Planning:
+   Buffers: shared hit=12
+ Planning Time: 0.073 ms
+ Execution Time: 0.312 ms
+

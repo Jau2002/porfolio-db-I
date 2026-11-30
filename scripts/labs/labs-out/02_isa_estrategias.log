@@ -1,0 +1,37 @@
+psql:02_isa_estrategias.sql:13: NOTICE:  drop cascades to 5 other objects
+DETAIL:  drop cascades to table lab_isa.componente
+drop cascades to table lab_isa.aceite
+drop cascades to table lab_isa.filtro
+drop cascades to table lab_isa.bateria
+drop cascades to table lab_isa.componente_unica
+=== E1 · Vista completa reconstruida con OUTER JOIN ================
+ codigo  |         nombre         |  tipo   | densidad | tipo_filtro | amperaje | voltaje 
+---------+------------------------+---------+----------+-------------+----------+---------
+ CMP-001 | Aceite sintetico 10W40 | ACEITE  |    0.865 |             |          |        
+ CMP-002 | Filtro de aire motor   | FILTRO  |          | AIRE        |          |        
+ CMP-003 | Bateria 12V 60Ah       | BATERIA |          |             |    60.00 |   12.00
+
+=== E1 · PRUEBA DE DISJUNCION: el ACEITE CMP-001 tambien como BATERIA
+psql:02_isa_estrategias.sql:71: ERROR:  insert or update on table "bateria" violates foreign key constraint "bateria_id_componente_tipo_fkey"
+DETAIL:  Key (id_componente, tipo)=(1, BATERIA) is not present in table "componente".
+=== E1 · PRUEBA DE OBLIGATORIEDAD: subtipo sin su atributo propio =
+psql:02_isa_estrategias.sql:75: ERROR:  null value in column "densidad" of relation "aceite" violates not-null constraint
+DETAIL:  Failing row contains (2, ACEITE, null).
+=== E4 · Tabla unica: las columnas ajenas quedan NULL ==============
+ codigo  |  tipo   | densidad | tipo_filtro | amperaje | voltaje 
+---------+---------+----------+-------------+----------+---------
+ CMP-001 | ACEITE  |    0.865 |             |          |        
+ CMP-002 | FILTRO  |          | AIRE        |          |        
+ CMP-003 | BATERIA |          |             |    60.00 |   12.00
+
+=== E4 · PRUEBA DE DISJUNCION: un ACEITE con amperaje de BATERIA ===
+psql:02_isa_estrategias.sql:113: ERROR:  new row for relation "componente_unica" violates check constraint "ck_disjuncion_total"
+DETAIL:  Failing row contains (4, CMP-004, Hibrido imposible, ACEITE, 0.870, null, 55.00, 12.00).
+=== E4 · PRUEBA DE OBLIGATORIEDAD: BATERIA sin amperaje ============
+psql:02_isa_estrategias.sql:117: ERROR:  new row for relation "componente_unica" violates check constraint "ck_disjuncion_total"
+DETAIL:  Failing row contains (5, CMP-005, Bateria incompleta, BATERIA, null, null, null, 12.00).
+=== E4 · SIN el CHECK la misma fila imposible entraria =============
+ codigo  |  tipo  | densidad | amperaje | voltaje 
+---------+--------+----------+----------+---------
+ CMP-004 | ACEITE |    0.870 |    55.00 |   12.00
+

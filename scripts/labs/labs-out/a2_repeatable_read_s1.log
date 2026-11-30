@@ -1,0 +1,16 @@
+[S1] BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ
+[S1] lectura #1 del movimiento del asiento 9903:
+ debe_lectura_1 
+----------------
+      100000.00
+
+ pg_sleep 
+----------
+ 
+
+[S1] lectura #2 de la MISMA fila, ya con la sesion 2 confirmada:
+ debe_lectura_2 
+----------------
+      100000.00
+
+[S1] COMMIT

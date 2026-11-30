@@ -1,0 +1,6 @@
+ pg_sleep 
+----------
+ 
+
+[S2] BEGIN; UPDATE de las dos partidas del asiento 9903 (sigue cuadrado)
+[S2] COMMIT confirmado (debe = 250000.00)

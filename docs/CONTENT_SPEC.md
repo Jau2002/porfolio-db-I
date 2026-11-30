@@ -193,7 +193,7 @@ En el proyecto contable (12 entidades, 15 requerimientos funcionales y 37 supues
    * **Diagrama (`AST-06`):** ![Topología de Tres Capas, Azure Bastion y NAT Gateway en Microsoft Azure](/arquitectura.jpg)
    * **Detalle de aislamiento verificado:** La red virtual segmenta completamente el tráfico de aplicación respecto al tráfico administrativo SSH. El acceso administrativo a las tres máquinas virtuales (`vm-web`, `vm-api`, `vm-db`) se canaliza exclusivamente a través de **Azure Bastion** (en su propia subred con {{NSG|g-nsg}}). Las capas operativas se dividen en tres subredes con NSG independientes (`snet-web` con Angular + Nginx, `snet-app` con FastAPI y `snet-data` con PostgreSQL aislado sin IP pública, aceptando solo conexiones cifradas por {{TLS|g-tls}} desde la subred de aplicación), apoyadas por resolución de **DNS privado** interno y un **NAT Gateway** con IP pública dedicada para que `vm-api` y `vm-db` descarguen actualizaciones salientes sin exponerse a tráfico entrante.
 
-> **`ESTADO: PENDIENTE_DE_EVIDENCIA_OPCIONAL` (Cap. 0):** No existe aún un laboratorio empírico comparando tiempos o corrupción concurrente entre un archivo plano (CSV/JSON) y PostgreSQL. El capítulo queda sustentado con la selección de motor/SO y la topología en capas.
+> **`ESTADO: RESUELTO` (Cap. 0):** Laboratorio ejecutado en `scripts/labs/01_archivo_vs_dbms.sh` sobre PostgreSQL 18.6: actualización perdida real en un CSV (900.000 en lugar de 800.000) frente a los mismos dos retiros concurrentes resueltos por el motor, y búsqueda selectiva de 2.010 filas entre 1.000.000 (215 ms recorriendo el CSV de 35 MB contra 2,383 ms con índice cubriente).
 
 ---
 
@@ -295,7 +295,7 @@ MODELO CORREGIDO:
                        (administra directamente)
 ```
 
-> **`ESTADO: PENDIENTE_DE_EVIDENCIA` (HUECO #1 — DIAGRAMACIÓN):** Ninguno de los 7 diagramas actuales documenta un caso *Antes / Después* exclusivo de *Fan Trap* y *Chasm Trap*. Cuando el autor cree un diagrama Draw.io (exportado a `.svg`/`.png`), se integrará aquí.
+> **`ESTADO: RESUELTO` (HUECO #1 — DIAGRAMACIÓN):** Integrados los diagramas propios `fan_trap.png` / `fan-trap_corregido.png` (`AST-22`, `AST-23`) y `chasm-trap.png` / `chasm-trap-corregido.png` (`AST-24`, `AST-25`) como caso *Antes / Después* en §1.1.
 
 ---
 
@@ -514,7 +514,7 @@ Dado un supertipo $S(\underline{k}, a_1, \dots, a_m)$ y $p$ subtipos $T_1, \dots
 | **Garantía declarativa de disjunción** | Nativa (`tipo`) | Ninguna | Ninguna | **Nativa (FK compuesta)** |
 | **Costo de lectura polimórfica** | Mínimo (1 tabla) | Alto (`UNION ALL`) | Medio ($p$ `LEFT JOIN`) | Medio ($p$ `LEFT JOIN`) |
 
-> **`ESTADO: PENDIENTE_DE_EVIDENCIA` (HUECO #2 — LABORATORIO SQL ISA):** Pendiente de que el autor ejecute en PostgreSQL la reducción de `COMPONENTE` (`AST-07`) o `OPERARIO` (`AST-12`) contrastando Estrategia 1 vs. Estrategia 4 con prueba real de rechazo de disjunción.  
+> **`ESTADO: RESUELTO` (HUECO #2 — LABORATORIO SQL ISA):** Ejecutado en `scripts/labs/02_isa_estrategias.sql` sobre PostgreSQL 18.6: reducción de `COMPONENTE` (`AST-07`) bajo Estrategia 1 y Estrategia 4, con rechazo real de disjunción (FK compuesta en E1, `CHECK` compuesto en E4) y prueba de que al eliminar ese `CHECK` la fila contradictoria entra sin resistencia.
 > **`ESTADO: PENDIENTE_DE_EVIDENCIA_OPCIONAL` (HUECO #3 — RELACIÓN N-ARIA $n \ge 3$):** Sin modelo propio ternario indivisible; cubierto en las reglas de `2.1`.
 
 ---
@@ -617,7 +617,7 @@ Dado un supertipo $S(\underline{k}, a_1, \dots, a_m)$ y $p$ subtipos $T_1, \dots
 * Cuentas raíz (`σ id_cuenta_padre IS NULL (PC)`): `SELECT * FROM plan_cuenta WHERE id_cuenta_padre IS NULL;` → **`20 filas` verificadas**.
 * Cuentas hoja filtrando nulos: `SELECT id_cuenta FROM plan_cuenta EXCEPT SELECT id_cuenta_padre AS id_cuenta FROM plan_cuenta WHERE id_cuenta_padre IS NOT NULL;` → **`52 filas` verificadas**.
 
-> **`ESTADO: PENDIENTE_DE_EVIDENCIA_OPCIONAL` (Cap. 3):** Pruebas cortas ejecutadas en PostgreSQL de `CHECK` aceptando `UNKNOWN`, `MATCH FULL` y `UNIQUE NULLS NOT DISTINCT`.
+> **`ESTADO: RESUELTO` (Cap. 3):** Ejecutado en `scripts/labs/03_nulos_check_match.sql`: `CHECK` aceptando `UNKNOWN`, `MATCH SIMPLE` vs. `MATCH FULL` sobre FK compuesta y `UNIQUE NULLS NOT DISTINCT`, con las salidas reales en §3.3.
 
 ---
 
@@ -763,7 +763,7 @@ Define el resultado declarativamente como $\{ t \mid P(t) \}$ usando variables d
 
 * **Descarga (`AST-19`):** [PDF — 51 Sentencias de Álgebra Relacional](https://jau2002.github.io/porfolio-db-I/08_Algebra_Relacional.pdf)
 
-> **`ESTADO: PENDIENTE_DE_EVIDENCIA` (HUECO #4 — CAPÍTULO 4):** Pendiente añadir consulta verificada de **Outer Join ($\mathbin{\text{⟕}}$)** y taller propio de **TRC** sobre `contabilidad_db`.
+> **`ESTADO: RESUELTO` (HUECO #4 — CAPÍTULO 4):** Ejecutado en `scripts/labs/04_outer_join_trc.sql`: informe de terceros con `LEFT OUTER JOIN` donde `O001` (DIAN) sobrevive con contadores en cero y desaparece con `INNER JOIN`, más tres expresiones propias de TRC (existencial, negación y universal por doble negación) traducidas a SQL y verificadas.
 
 ---
 
@@ -863,7 +863,7 @@ SELECT id_cuenta, codigo, nombre, profundidad, ruta_jerarquica
 FROM arbol_cuentas ORDER BY ruta_jerarquica;
 ```
 
-> **`ESTADO: PENDIENTE_DE_EVIDENCIA` (HUECO #5 — CTE RECURSIVO EJECUTADO):** Pendiente ejecutar sobre `contabilidad_db` y adjuntar salida real verificada.
+> **`ESTADO: RESUELTO` (HUECO #5 — CTE RECURSIVO EJECUTADO):** Ejecutado en `scripts/labs/05_cte_recursivo.sql`: explosión jerárquica de 4 niveles del PUC desde la clase 1 y consolidación de saldos que sube por el árbol, con salidas reales en §5.3.
 
 ---
 
@@ -877,7 +877,7 @@ FROM arbol_cuentas ORDER BY ruta_jerarquica;
 
 **Trampa `ROWS` vs. `RANGE`:** Por defecto `ORDER BY` en una ventana usa `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` (agrupa empates de fecha en el mismo acumulado). Para un libro mayor auxiliar línea por línea se declara explícitamente `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` con desempate (`ORDER BY fecha, id_movimiento`).
 
-> **`ESTADO: PENDIENTE_DE_EVIDENCIA` (HUECO #6 — WINDOW FUNCTIONS EJECUTADAS):** Pendiente ejecutar sobre `contabilidad_db` un libro mayor auxiliar con saldo acumulado y adjuntar tabla de salida real.
+> **`ESTADO: RESUELTO` (HUECO #6 — WINDOW FUNCTIONS EJECUTADAS):** Ejecutado en `scripts/labs/06_window_functions.sql`: libro mayor auxiliar de la cuenta `111005` con `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, más `RANK()` con participación porcentual y `LAG()`, con salidas reales en §5.4.
 
 ---
 
@@ -1136,7 +1136,7 @@ El comando `EXPLAIN` muestra el plan **estimado** por el optimizador; `EXPLAIN (
   3. **`Rows Removed by Filter` alto:** Indica que el motor leyó demasiadas filas para descartar casi todas; suele señalar un índice faltante o mal ordenado.
   4. **`Sort Method: external merge Disk`:** El ordenamiento excedió `work_mem` y se derramó a archivos temporales en disco.
 
-> **`ESTADO: PENDIENTE_DE_EVIDENCIA` (HUECO #7 — BENCHMARK `EXPLAIN (ANALYZE, BUFFERS)` SOBRE 1M DE FILAS):** No existe todavía en el portafolio una prueba empírica ejecutada generando 1,000,000 de movimientos sintéticos en PostgreSQL y comparando la salida real de `EXPLAIN (ANALYZE, BUFFERS)` con `Seq Scan`, con índice B-Tree compuesto y con índice cubriente `INCLUDE`. Pendiente para el autor ejecutar y pegar las salidas reales aquí.
+> **`ESTADO: RESUELTO` (HUECO #7 — BENCHMARK `EXPLAIN (ANALYZE, BUFFERS)` SOBRE 1M DE FILAS):** Ejecutado en `scripts/labs/00_seed.sql` + `07_benchmark_indices.sql` sobre 1.000.016 movimientos (81 MB): `Parallel Seq Scan` 32,238 ms / 10.310 páginas, B-Tree compuesto 1,063 ms / 977 páginas y cubriente `INCLUDE` 0,312 ms / 15 páginas con `Heap Fetches: 0`.
 
 ---
 
@@ -1273,7 +1273,7 @@ Modificar páginas de 8 KB repartidas aleatoriamente por un archivo de datos de 
 * **Por qué es rápido y seguro a la vez:** Al `COMMIT`, el motor solo hace una **escritura secuencial** pequeña al final del archivo WAL (con {{`fsync`|g-fsync}}) en lugar de escribir múltiples páginas aleatorias del *heap* e índices.
 * **Recuperación ante fallos (*Crash Recovery*):** Si el servidor pierde energía antes de que un *checkpoint* baje las páginas modificadas de RAM al *heap*, al arrancar nuevamente PostgreSQL lee el WAL desde el último *checkpoint* confirmado y reaplica (*REDO*) cada transacción confirmada, reconstruyendo sin pérdida el estado exacto. (El mismo flujo WAL es la base técnica de la replicación física y de la recuperación a un punto exacto en el tiempo — *PITR*).
 
-> **`ESTADO: PENDIENTE_DE_EVIDENCIA` (HUECO #8 — DEMOS DE 2 SESIONES EN POSTGRESQL):** No existen todavía en el portafolio transcripciones ejecutadas de dos terminales simultáneas (`psql`) provocando y verificando en `contabilidad_db`: (a) `Non-Repeatable Read` bajo `READ COMMITTED` vs. inmunidad bajo `REPEATABLE READ`, (b) `Write Skew` bajo `REPEATABLE READ` vs. rechazo `40001` bajo `SERIALIZABLE`, y (c) un `Deadlock` (`40P01`) con dos cuentas en orden cruzado. Pendiente para el autor ejecutar y adjuntar las capturas/logs reales.
+> **`ESTADO: RESUELTO` (HUECO #8 — DEMOS DE 2 SESIONES EN POSTGRESQL):** Ejecutado en `scripts/labs/08_run.sh` con dos clientes `psql` simultáneos: lectura no repetible bajo `READ COMMITTED` (100.000 → 250.000) e inmunidad bajo `REPEATABLE READ`, *write skew* confirmado bajo `REPEATABLE READ` (saldo final −1.000.000) y rechazado bajo `SERIALIZABLE` con `40001`, y *deadlock* real con `40P01`.
 
 ---
 
@@ -1365,7 +1365,7 @@ FOR EACH ROW EXECUTE FUNCTION fn_validar_partida_doble();
 ##### Evidencia Integrada · Justificación en la Arquitectura del Proyecto (`AST-03`, `AST-05`)
 El soporte nativo de PostgreSQL para **triggers diferibles al `COMMIT`** (documentado en `03_Analisis_Seleccion_RDBMS-2.pdf` y los supuestos de partida doble en `02_Documento_de_Supuestos-2.pdf`) permite garantizar el cuadre contable a nivel de motor sin abrir ventanas de inconsistencia.
 
-> **`ESTADO: PENDIENTE_DE_EVIDENCIA` (HUECO #9 — EJECUCIÓN REAL DE TRIGGER DIFERIBLE Y AUDITORÍA):** El patrón SQL superior ilustra la implementación exacta sobre `contabilidad_db`, pero no cuenta aún con salida verificada en el portafolio. Pendiente ejecutar una transacción que falle al `COMMIT` con asiento descuadrado y otra que confirme con asiento cuadrado.
+> **`ESTADO: RESUELTO` (HUECO #9 — EJECUCIÓN REAL DE TRIGGER DIFERIBLE):** Ejecutado en `scripts/labs/09_trigger_diferible.sql`: `CONSTRAINT TRIGGER ... DEFERRABLE INITIALLY DEFERRED` que acepta las filas dentro de la transacción y lanza la excepción exactamente en el `COMMIT` con el asiento descuadrado, revirtiéndolo por completo; el asiento cuadrado confirma sin intervención.
 
 ---
 
@@ -1452,23 +1452,51 @@ Para analítica gerencial (ej. evolución mensual de gastos por centro de costo,
 > **ADR-09:** Mantén la lógica de negocio principal fuera de triggers salvo para invariantes críticas multi-fila imposibles en DDL declarativo (usando `CONSTRAINT TRIGGER ... DEFERRABLE INITIALLY DEFERRED`), blinda todo acceso con mínimo privilegio, consultas parametrizadas y TLS en subredes aisladas, y separa las cargas analíticas masivas hacia un esquema estrella OLAP en lugar de degradar el esquema operativo 3FN.
 
 ---
----
 
-## ANEXO MAESTRO DE CONTROL PARA EL AUTOR · CHECKLIST TOTAL DE PENDIENTES (BLOQUES I, II Y III)
+## ANEXO MAESTRO DE CONTROL PARA EL AUTOR · ESTADO DE CIERRE (BLOQUES I, II Y III)
 
-Antes o en paralelo al desarrollo web, esta lista resume los únicos activos pendientes para lograr una cobertura empírica del 100% sin inventar ningún resultado:
+Cobertura empírica alcanzada el **2026-11-29**: de los nueve huecos declarados queda abierto uno solo, y es opcional. Ningún resultado fue inventado: cada salida publicada proviene de una ejecución real sobre PostgreSQL 18.6 en `contabilidad_db`.
 
-### 1. Archivos que ya existen (solo subir/exportar a `public/`)
-* Subir `arquitectura.jpg` → `/public/arquitectura.jpg` (`AST-06`).
-* Subir y renombrar `WhatsApp Image 2026-11-10 at 17.56.29.jpeg` → `/public/mer_contable_peter_chen.jpg` (`AST-14`).
-* Exportar a `.png`/`.svg` los 3 modelos Draw.io pendientes: `ejercicio_1.drawio.html` (`AST-07`), `taller.drawio` (`AST-12`) y `Furvo.drawio` (`AST-13`).
+### 1. Archivos declarados en el inventario · RESUELTO
+* `AST-06` → `evidencias/arquitectura.png` (el inventario lo declaraba como `.jpg`).
+* `AST-14` → `evidencias/proyecto-contable-mer.jpeg` (renombrado desde la captura original).
+* `AST-07`, `AST-12`, `AST-13` → exportados a `ejercicio_1.drawio.png`, `taller.drawio.png` y `furvo.drawio.png`.
+* `AST-17` → se añadió la imagen `esquema-relacion-FN3.jpeg` junto al PDF.
+* `AST-27`–`AST-29` → publicados los PDFs de implementación de VM, RDBMS y conexión web, antes sin referenciar.
+* Video de cierre → `assets/cierre.mp4` (la especificación lo declaraba como `video-final.mp4`).
 
-### 2. Laboratorios / Diagramas Prioritarios (marcados como `ESTADO: PENDIENTE_DE_EVIDENCIA`)
-1. **Hueco #1 (Cap. 1):** 1 diagrama Draw.io (*Antes / Después*) demostrando la corrección de una **Fan Trap** y una **Chasm Trap**.
-2. **Hueco #2 (Cap. 2):** Script SQL ejecutado en PostgreSQL reduciendo `COMPONENTE` (`AST-07`) u `OPERARIO` (`AST-12`) bajo **Estrategia 1 vs. Estrategia 4** con prueba real de rechazo de disjunción.
-3. **Hueco #4 (Cap. 4):** 1 consulta verificada en `contabilidad_db` con **Outer Join ($\mathbin{\text{⟕}}$)** y 2–3 expresiones propias en **TRC**.
-4. **Hueco #5 (Cap. 5):** Ejecución real en `contabilidad_db` de **`WITH RECURSIVE`** sobre `plan_cuenta` con muestra de salida verificada.
-5. **Hueco #6 (Cap. 5):** Ejecución real en `contabilidad_db` de **Window Functions** (ej. libro mayor auxiliar con saldo acumulado usando `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`).
-6. **Hueco #7 (Cap. 7):** Benchmark reproducible sobre **1,000,000 de filas** sintéticas en PostgreSQL comparando salidas reales de **`EXPLAIN (ANALYZE, BUFFERS)`** (`Seq Scan` vs. B-Tree compuesto vs. índice cubriente `INCLUDE`).
-7. **Hueco #8 (Cap. 8):** Transcripción real de **2 sesiones `psql`** provocando `Non-Repeatable Read`, **`Write Skew`** (`REPEATABLE READ` vs. rechazo `40001` en `SERIALIZABLE`) y un **`Deadlock`** (`40P01`).
-8. **Hueco #9 (Cap. 9):** Prueba real en `contabilidad_db` del **`CONSTRAINT TRIGGER ... DEFERRABLE INITIALLY DEFERRED`** rechazando un asiento descuadrado al `COMMIT` y aceptando uno cuadrado.
+### 2. Laboratorios y diagramas · 8 de 9 RESUELTOS
+Los scripts reproducibles viven en `scripts/labs/`; `00_seed.sql` reconstruye desde cero los datos de trabajo (catálogos, PUC de 4 niveles, 8 asientos didácticos de enero 2026 y 60.000 asientos con 1.000.016 movimientos cuadrados de 2025).
+
+| Hueco | Cap. | Script | Estado |
+|---|---|---|---|
+| #1 · Fan Trap / Chasm Trap | 1 | diagramas `AST-22`–`AST-25` | **RESUELTO** |
+| #2 · Reducción ISA E1 vs. E4 | 2 | `02_isa_estrategias.sql` | **RESUELTO** |
+| #3 · Relación N-aria ($n \ge 3$) | 2 | — | **PENDIENTE (opcional)**: falta un modelo propio ternario indivisible |
+| #4 · Outer Join + TRC | 4 | `04_outer_join_trc.sql` | **RESUELTO** |
+| #5 · `WITH RECURSIVE` | 5 | `05_cte_recursivo.sql` | **RESUELTO** |
+| #6 · Window Functions | 5 | `06_window_functions.sql` | **RESUELTO** |
+| #7 · Benchmark sobre 1M de filas | 7 | `00_seed.sql` + `07_benchmark_indices.sql` | **RESUELTO** |
+| #8 · Dos sesiones `psql` | 8 | `08_run.sh` + `08*_sesion*.sql` | **RESUELTO** |
+| #9 · Trigger diferible | 9 | `09_trigger_diferible.sql` | **RESUELTO** |
+| Opcional Cap. 0 · archivo vs. DBMS | 0 | `01_archivo_vs_dbms.sh` | **RESUELTO** |
+| Opcional Cap. 3 · lógica trivaluada | 3 | `03_nulos_check_match.sql` | **RESUELTO** |
+
+### 3. Cómo reproducir todo
+
+```bash
+cd scripts/labs
+export PGPASSWORD=...                     # credenciales locales
+psql -h localhost -U postgres -d contabilidad_db -f 00_seed.sql
+psql -h localhost -U postgres -d contabilidad_db -f 02_isa_estrategias.sql
+psql -h localhost -U postgres -d contabilidad_db -f 03_nulos_check_match.sql
+psql -h localhost -U postgres -d contabilidad_db -f 04_outer_join_trc.sql
+psql -h localhost -U postgres -d contabilidad_db -f 05_cte_recursivo.sql
+psql -h localhost -U postgres -d contabilidad_db -f 06_window_functions.sql
+psql -h localhost -U postgres -d contabilidad_db -f 07_benchmark_indices.sql
+psql -h localhost -U postgres -d contabilidad_db -f 09_trigger_diferible.sql   # instala el trigger
+bash 08_run.sh                                                                 # dos sesiones simultaneas
+bash 01_archivo_vs_dbms.sh
+```
+
+> Los tiempos del Hueco #7 y del laboratorio opcional del Cap. 0 dependen de la máquina; los publicados corresponden a PostgreSQL 18.6 sobre Windows 11 con la tabla ya en caché.

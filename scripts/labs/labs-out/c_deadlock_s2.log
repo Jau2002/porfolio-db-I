@@ -1,0 +1,8 @@
+[S2] BEGIN
+[S2] UPDATE plan_cuenta 110510 (toma el bloqueo de fila)
+ pg_sleep 
+----------
+ 
+
+[S2] UPDATE plan_cuenta 110505 (la sesion 1 ya la tiene bloqueada)
+[S2] COMMIT

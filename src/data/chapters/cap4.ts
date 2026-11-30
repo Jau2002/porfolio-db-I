@@ -366,10 +366,128 @@ WHERE tc.naturaleza = 'CREDITO'
     },
 
     {
-      t: 'pending',
-      state: 'PENDIENTE_DE_EVIDENCIA',
-      label: 'HUECO #4 · Capítulo 4',
-      text: 'Pendiente añadir consulta verificada de **Outer Join (⟕)** y taller propio de **TRC** sobre `contabilidad_db`.',
+      t: 'evidence',
+      title: 'Laboratorio Ejecutado · Outer Join (⟕) y Cálculo Relacional de Tuplas',
+      assets: [],
+      intro:
+        'Ejecutado en **PostgreSQL 18.6** sobre `contabilidad_db` (script `scripts/labs/04_outer_join_trc.sql`). El tercero `O001` (DIAN) existe en el maestro pero no tiene ningún movimiento: es la fila que separa el `LEFT JOIN` del `INNER JOIN`.',
+      body: [
+        {
+          t: 'code',
+          lang: 'sql',
+          caption: 'Informe de terceros con su movimiento acumulado',
+          code: `SELECT t.documento, t.nombre, t.tipo,
+       count(m.id_movimiento)    AS num_movimientos,
+       coalesce(sum(m.debe), 0)  AS total_debe,
+       coalesce(sum(m.haber), 0) AS total_haber
+FROM tercero t
+LEFT JOIN movimiento m ON m.id_tercero = t.id_tercero
+WHERE t.documento IN ('C001', 'C002', 'P001', 'O001')
+GROUP BY t.documento, t.nombre, t.tipo
+ORDER BY t.documento;`,
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Salida real con ⟕ · la DIAN sobrevive con contadores en cero',
+          code: ` documento |           nombre           |   tipo    | num_movimientos | total_debe | total_haber
+-----------+----------------------------+-----------+-----------------+------------+-------------
+ C001      | Comercial El Dorado S.A.S. | CLIENTE   |               4 | 5150000.00 |  5150000.00
+ C002      | Almacenes Guadalupe Ltda.  | CLIENTE   |               2 | 2600000.00 |  2600000.00
+ O001      | DIAN                       | OTRO      |               0 |          0 |           0
+ P001      | Papeleria Nacional S.A.    | PROVEEDOR |               4 |  900000.00 |   900000.00
+(4 rows)`,
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'El mismo informe con INNER JOIN · la fila desaparece sin aviso',
+          code: ` documento | num_movimientos
+-----------+-----------------
+ C001      |               4
+ C002      |               2
+ P001      |               4
+(3 rows)`,
+        },
+        {
+          t: 'warn',
+          text: 'Las dos consultas son “correctas” en sintaxis y ninguna lanza error. La diferencia es **semántica**: con `INNER JOIN` un tercero sin movimientos queda fuera del informe fiscal sin que nada lo advierta.',
+        },
+        { t: 'h', lvl: 3, text: 'Taller propio de TRC sobre `contabilidad_db`' },
+        {
+          t: 'p',
+          text: 'Tres expresiones de **Cálculo Relacional de Tuplas (TRC)** traducidas a SQL y verificadas contra la base real:',
+        },
+        {
+          t: 'formula',
+          tex: '\\{\\, t \\mid \\text{TERCERO}(t) \\wedge \\neg(\\exists m)(\\text{MOVIMIENTO}(m) \\wedge m.id\\_tercero = t.id\\_tercero) \\,\\}',
+          note: 'TRC #1 · terceros sin ningún movimiento registrado',
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'SQL equivalente (NOT EXISTS) y salida real',
+          code: `SELECT t.documento, t.nombre, t.tipo
+FROM tercero t
+WHERE NOT EXISTS (SELECT 1 FROM movimiento m WHERE m.id_tercero = t.id_tercero)
+  AND t.documento NOT LIKE 'T%'
+ORDER BY t.documento;
+
+ documento | nombre | tipo
+-----------+--------+------
+ O001      | DIAN   | OTRO
+(1 row)`,
+        },
+        {
+          t: 'formula',
+          tex: '\\{\\, c.codigo,\\, c.nombre \\mid \\text{PLAN\\_CUENTA}(c) \\wedge c.acepta\\_movimiento \\wedge (\\exists m)(\\text{MOVIMIENTO}(m) \\wedge m.id\\_cuenta = c.id\\_cuenta \\wedge m.debe > 3000000) \\,\\}',
+          note: 'TRC #2 · cuantificador existencial',
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'SQL equivalente (EXISTS) y salida real',
+          code: `SELECT c.codigo, c.nombre
+FROM plan_cuenta c
+WHERE c.acepta_movimiento
+  AND EXISTS (SELECT 1 FROM movimiento m
+               WHERE m.id_cuenta = c.id_cuenta AND m.debe > 3000000)
+ORDER BY c.codigo;
+
+ codigo |           nombre
+--------+----------------------------
+ 111005 | BANCO BOGOTA CTA CORRIENTE
+(1 row)`,
+        },
+        {
+          t: 'formula',
+          tex: '\\{\\, a.numero,\\, a.descripcion \\mid \\text{ASIENTO}(a) \\wedge (\\forall m)(\\text{MOVIMIENTO}(m) \\wedge m.id\\_asiento = a.id\\_asiento \\rightarrow m.debe \\le 1000000) \\,\\}',
+          note: 'TRC #3 · cuantificador universal, implementado por doble negación',
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'SQL equivalente (NOT EXISTS de la negación) y salida real',
+          code: `SELECT a.numero, a.descripcion
+FROM asiento a
+WHERE a.fecha BETWEEN DATE '2026-01-01' AND DATE '2026-01-31'
+  AND NOT EXISTS (SELECT 1 FROM movimiento m
+                   WHERE m.id_asiento = a.id_asiento AND m.debe > 1000000)
+ORDER BY a.numero;
+
+ numero |             descripcion
+--------+--------------------------------------
+      4 | Compra de papeleria a credito
+      5 | Recaudo de cartera cliente El Dorado
+      6 | Pago a proveedor Papeleria Nacional
+      8 | Gastos diversos del mes
+(4 rows)`,
+        },
+        {
+          t: 'p',
+          text: 'El patrón es sistemático: SQL no tiene cuantificador universal, así que $(\\forall x)(P \\rightarrow Q)$ se escribe como $\\neg(\\exists x)(P \\wedge \\neg Q)$, es decir, `NOT EXISTS` sobre la condición negada.',
+        },
+      ],
     },
   ],
 

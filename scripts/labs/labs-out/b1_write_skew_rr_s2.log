@@ -1,0 +1,16 @@
+ pg_sleep 
+----------
+ 
+
+[S2] BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ
+[S2] lee el saldo disponible (todavia sin ver a la sesion 1):
+ saldo_visto 
+-------------
+  5000000.00
+
+ pg_sleep 
+----------
+ 
+
+[S2] decide retirar 3.000.000 e inserta su asiento 9912:
+[S2] COMMIT

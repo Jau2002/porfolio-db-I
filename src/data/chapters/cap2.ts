@@ -272,10 +272,121 @@ CREATE TABLE vehiculo (
       ],
     },
     {
-      t: 'pending',
-      state: 'PENDIENTE_DE_EVIDENCIA',
-      label: 'HUECO #2 · Laboratorio SQL ISA',
-      text: 'Pendiente de que el autor ejecute en PostgreSQL la reducción de `COMPONENTE` (`AST-07`) o `OPERARIO` (`AST-12`) contrastando Estrategia 1 vs. Estrategia 4 con prueba real de rechazo de disjunción.',
+      t: 'evidence',
+      title: 'Laboratorio Ejecutado · Reducción de la Jerarquía ISA de `COMPONENTE`',
+      assets: ['AST-07'],
+      intro:
+        'La jerarquía `COMPONENTE {disjunta, total}` del Taller Automotriz se redujo a tablas reales en **PostgreSQL 18.6** bajo las dos estrategias extremas (script `scripts/labs/02_isa_estrategias.sql`, esquema aislado `lab_isa`). Se contrastan con los mismos tres componentes: un aceite, un filtro y una batería.',
+      body: [
+        { t: 'h', lvl: 3, text: 'Estrategia 1 · Supertipo + una tabla por subtipo' },
+        {
+          t: 'p',
+          text: 'La disjunción **no** se declara con un `CHECK`: se arrastra el discriminante hasta el subtipo mediante una **clave candidata compuesta** `(id_componente, tipo)` y una FK compuesta. Así el motor impide estructuralmente que un componente pertenezca a dos subtipos.',
+        },
+        {
+          t: 'code',
+          lang: 'sql',
+          caption: 'DDL ejecutado (extracto)',
+          code: `CREATE TABLE componente (
+    id_componente bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    codigo        varchar(20) NOT NULL UNIQUE,
+    nombre        varchar(100) NOT NULL,
+    tipo          varchar(10) NOT NULL
+                  CHECK (tipo IN ('ACEITE', 'FILTRO', 'BATERIA')),
+    UNIQUE (id_componente, tipo)          -- clave candidata que viaja al subtipo
+);
+
+CREATE TABLE aceite (
+    id_componente bigint PRIMARY KEY,
+    tipo          varchar(10) NOT NULL DEFAULT 'ACEITE' CHECK (tipo = 'ACEITE'),
+    densidad      numeric(6,3) NOT NULL,            -- obligatoriedad NATIVA
+    FOREIGN KEY (id_componente, tipo) REFERENCES componente (id_componente, tipo)
+);`,
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Vista polimórfica reconstruida con LEFT JOIN · salida real',
+          code: ` codigo  |         nombre         |  tipo   | densidad | tipo_filtro | amperaje | voltaje
+---------+------------------------+---------+----------+-------------+----------+---------
+ CMP-001 | Aceite sintetico 10W40 | ACEITE  |    0.865 |             |          |
+ CMP-002 | Filtro de aire motor   | FILTRO  |          | AIRE        |          |
+ CMP-003 | Bateria 12V 60Ah       | BATERIA |          |             |    60.00 |   12.00
+(3 rows)`,
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Prueba de disjunción · insertar el ACEITE también como BATERÍA',
+          code: `INSERT INTO bateria (id_componente, amperaje, voltaje)
+SELECT id_componente, 55.00, 12.00 FROM componente WHERE codigo = 'CMP-001';
+
+ERROR:  insert or update on table "bateria" violates foreign key constraint
+        "bateria_id_componente_tipo_fkey"
+DETAIL:  Key (id_componente, tipo)=(1, BATERIA) is not present in table "componente".`,
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Prueba de obligatoriedad · subtipo sin su atributo propio',
+          code: `INSERT INTO aceite (id_componente, densidad)
+SELECT id_componente, NULL FROM componente WHERE codigo = 'CMP-002';
+
+ERROR:  null value in column "densidad" of relation "aceite" violates not-null constraint
+DETAIL:  Failing row contains (2, ACEITE, null).`,
+        },
+        { t: 'h', lvl: 3, text: 'Estrategia 4 · Tabla única con discriminante' },
+        {
+          t: 'p',
+          text: 'Todos los atributos de todos los subtipos conviven como columnas **opcionales**. La disjunción y la obligatoriedad dejan de ser estructurales y hay que escribirlas a mano en un `CHECK` compuesto:',
+        },
+        {
+          t: 'code',
+          lang: 'sql',
+          caption: 'El CHECK que sustituye a la estructura',
+          code: `CONSTRAINT ck_disjuncion_total CHECK (
+    (tipo = 'ACEITE'  AND densidad IS NOT NULL
+                      AND tipo_filtro IS NULL AND amperaje IS NULL AND voltaje IS NULL)
+ OR (tipo = 'FILTRO'  AND tipo_filtro IS NOT NULL
+                      AND densidad IS NULL AND amperaje IS NULL AND voltaje IS NULL)
+ OR (tipo = 'BATERIA' AND amperaje IS NOT NULL AND voltaje IS NOT NULL
+                      AND densidad IS NULL AND tipo_filtro IS NULL)
+)`,
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Las dos mismas pruebas · rechazos reales del CHECK',
+          code: `INSERT INTO componente_unica (codigo, nombre, tipo, densidad, amperaje, voltaje)
+VALUES ('CMP-004', 'Hibrido imposible', 'ACEITE', 0.870, 55.00, 12.00);
+
+ERROR:  new row for relation "componente_unica" violates check constraint "ck_disjuncion_total"
+DETAIL:  Failing row contains (4, CMP-004, Hibrido imposible, ACEITE, 0.870, null, 55.00, 12.00).
+
+INSERT INTO componente_unica (codigo, nombre, tipo, voltaje)
+VALUES ('CMP-005', 'Bateria incompleta', 'BATERIA', 12.00);
+
+ERROR:  new row for relation "componente_unica" violates check constraint "ck_disjuncion_total"
+DETAIL:  Failing row contains (5, CMP-005, Bateria incompleta, BATERIA, null, null, null, 12.00).`,
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Sin ese CHECK, la fila imposible entra sin resistencia',
+          code: `ALTER TABLE componente_unica DROP CONSTRAINT ck_disjuncion_total;
+INSERT INTO componente_unica (codigo, nombre, tipo, densidad, amperaje, voltaje)
+VALUES ('CMP-004', 'Hibrido imposible', 'ACEITE', 0.870, 55.00, 12.00);
+
+ codigo  |  tipo  | densidad | amperaje | voltaje
+---------+--------+----------+----------+---------
+ CMP-004 | ACEITE |    0.870 |    55.00 |   12.00
+(1 row)`,
+        },
+        {
+          t: 'quote',
+          text: 'Las dos estrategias rechazan los mismos datos imposibles, pero por razones distintas: en la Estrategia 1 el rechazo lo produce el **esquema** (una FK compuesta y un `NOT NULL`); en la Estrategia 4 lo produce un **predicado escrito a mano** que alguien puede borrar con un `ALTER TABLE`, y la fila contradictoria entra de inmediato.',
+        },
+      ],
     },
     {
       t: 'pending',

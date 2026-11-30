@@ -1,0 +1,29 @@
+##### (1) ACTUALIZACION CONCURRENTE ############################
+-- estado inicial del archivo:
+cuenta,saldo
+110505,1000000
+-- estado final del archivo tras DOS retiros de 100.000:
+cuenta,saldo
+110505,900000
+   (esperado por el negocio: 800000)
+
+-- el mismo par de retiros, ahora dentro de PostgreSQL:
+NOTICE:  drop cascades to table lab_archivo.cuenta_saldo
+ cuenta |   saldo   
+--------+-----------
+ 110505 | 800000.00
+
+
+##### (2) BUSQUEDA SELECTIVA SOBRE 1.000.000 DE FILAS ##########
+-- archivo exportado: 35M
+-- recorrido completo del archivo (awk):
+   filas=2010  suma_debe=471088545.95
+   tiempo archivo: 215 ms
+-- misma pregunta al motor con indice cubriente:
+ filas |  suma_debe   
+-------+--------------
+  2010 | 471088545.95
+
+Time: 2.383 ms
+
+(directorio de trabajo: /c/Users/sant/AppData/Local/Temp/claude/704dc46bfb39ebf3/efd5bf4d-939b-4203-af99-fdad4f4e1bd5/scratchpad/lab0)

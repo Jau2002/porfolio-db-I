@@ -1,0 +1,12 @@
+[S1] BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ
+[S1] lee el saldo disponible:
+ saldo_visto 
+-------------
+  5000000.00
+
+ pg_sleep 
+----------
+ 
+
+[S1] decide retirar 3.000.000 e inserta su asiento 9911:
+[S1] COMMIT

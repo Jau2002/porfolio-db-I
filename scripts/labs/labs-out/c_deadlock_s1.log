@@ -1,0 +1,14 @@
+[S1] BEGIN
+[S1] UPDATE plan_cuenta 110505 (toma el bloqueo de fila)
+ pg_sleep 
+----------
+ 
+
+[S1] UPDATE plan_cuenta 110510 (la sesion 2 ya la tiene bloqueada)
+psql:08c_deadlock_sesion1.sql:13: ERROR:  40P01: deadlock detected
+DETAIL:  Process 2972 waits for ShareLock on transaction 1168; blocked by process 29116.
+Process 29116 waits for ShareLock on transaction 1167; blocked by process 2972.
+HINT:  See server log for query details.
+CONTEXT:  while updating tuple (0,32) in relation "plan_cuenta"
+LOCATION:  DeadLockReport, deadlock.c:1138
+[S1] COMMIT

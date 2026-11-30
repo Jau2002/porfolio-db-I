@@ -298,10 +298,101 @@ INCLUDE (debe, haber);`,
       ],
     },
     {
-      t: 'pending',
-      state: 'PENDIENTE_DE_EVIDENCIA',
-      label: 'HUECO #7 · Benchmark `EXPLAIN (ANALYZE, BUFFERS)` sobre 1M de filas',
-      text: 'No existe todavía en el portafolio una prueba empírica ejecutada generando 1.000.000 de movimientos sintéticos en PostgreSQL y comparando la salida real de `EXPLAIN (ANALYZE, BUFFERS)` con `Seq Scan`, con índice B-Tree compuesto y con índice cubriente `INCLUDE`. Pendiente para el autor ejecutar y pegar las salidas reales aquí.',
+      t: 'evidence',
+      title: 'Benchmark Ejecutado · 1.000.000 de Movimientos, Tres Estructuras de Acceso',
+      assets: [],
+      intro:
+        'Ejecutado en **PostgreSQL 18.6** sobre `contabilidad_db` con **1.000.016 filas** en `movimiento` (81 MB de *heap*), generadas como pares cuadrados de partida doble (scripts `scripts/labs/00_seed.sql` y `07_benchmark_indices.sql`). Una misma consulta, tres estructuras de acceso. El filtro devuelve 2.010 filas: el **0,2 %** de la tabla.',
+      body: [
+        {
+          t: 'code',
+          lang: 'sql',
+          caption: 'La consulta, idéntica en los tres casos',
+          code: `EXPLAIN (ANALYZE, BUFFERS)
+SELECT count(*), sum(debe)
+FROM movimiento
+WHERE id_centro_costo = 8 AND id_tercero = 11;`,
+        },
+        { t: 'h', lvl: 3, text: 'A · Sin índice → Parallel Seq Scan' },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Salida real de EXPLAIN (ANALYZE, BUFFERS)',
+          code: ` Finalize Aggregate  (cost=17564.60..17564.61 rows=1 width=40) (actual time=28.464..32.217 rows=1.00 loops=1)
+   Buffers: shared hit=10310
+   ->  Gather  (cost=17564.37..17564.58 rows=2 width=40) (actual time=28.394..32.212 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=10310
+         ->  Partial Aggregate  (cost=16564.37..16564.38 rows=1 width=40) (actual time=12.185..12.186 rows=1.00 loops=3)
+               Buffers: shared hit=10310
+               ->  Parallel Seq Scan on movimiento  (cost=0.00..16560.10 rows=854 width=5) (actual time=0.020..12.133 rows=670.00 loops=3)
+                     Filter: ((id_centro_costo = 8) AND (id_tercero = 11))
+                     Rows Removed by Filter: 332669
+                     Buffers: shared hit=10310
+ Planning Time: 0.117 ms
+ Execution Time: 32.238 ms`,
+        },
+        {
+          t: 'p',
+          text: 'Para devolver 2.010 filas el motor leyó **10.310 páginas** y descartó 332.669 filas por *worker*: el `Rows Removed by Filter` es la medida exacta del trabajo desperdiciado.',
+        },
+        { t: 'h', lvl: 3, text: 'B · B-Tree compuesto → Bitmap Index Scan + heap' },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'CREATE INDEX ix_bm_btree ON movimiento (id_centro_costo, id_tercero); · 7128 kB',
+          code: ` Aggregate  (cost=5106.13..5106.14 rows=1 width=40) (actual time=1.048..1.049 rows=1.00 loops=1)
+   Buffers: shared hit=972 read=5
+   ->  Bitmap Heap Scan on movimiento  (cost=29.18..5096.00 rows=2025 width=5) (actual time=0.257..0.894 rows=2010.00 loops=1)
+         Recheck Cond: ((id_centro_costo = 8) AND (id_tercero = 11))
+         Heap Blocks: exact=969
+         Buffers: shared hit=972 read=5
+         ->  Bitmap Index Scan on ix_bm_btree  (cost=0.00..28.68 rows=2025 width=0) (actual time=0.191..0.191 rows=2010.00 loops=1)
+               Index Cond: ((id_centro_costo = 8) AND (id_tercero = 11))
+               Buffers: shared hit=3 read=5
+ Planning Time: 0.099 ms
+ Execution Time: 1.063 ms`,
+        },
+        {
+          t: 'p',
+          text: 'El índice localiza las filas con **8 páginas**, pero `sum(debe)` obliga a visitar el *heap*: 969 bloques adicionales. Ese salto al *heap* es justo lo que elimina el índice cubriente.',
+        },
+        { t: 'h', lvl: 3, text: 'C · Índice cubriente `INCLUDE` → Index Only Scan' },
+        {
+          t: 'code',
+          lang: 'text',
+          caption:
+            'CREATE INDEX ix_bm_cubriente ON movimiento (id_centro_costo, id_tercero) INCLUDE (debe); · 43 MB',
+          code: ` Aggregate  (cost=99.50..99.51 rows=1 width=40) (actual time=0.301..0.301 rows=1.00 loops=1)
+   Buffers: shared hit=1 read=14
+   ->  Index Only Scan using ix_bm_cubriente on movimiento  (cost=0.42..89.29 rows=2043 width=6) (actual time=0.036..0.208 rows=2010.00 loops=1)
+         Index Cond: ((id_centro_costo = 8) AND (id_tercero = 11))
+         Heap Fetches: 0
+         Buffers: shared hit=1 read=14
+ Planning Time: 0.073 ms
+ Execution Time: 0.312 ms`,
+        },
+        {
+          t: 'table',
+          caption: 'Resultados medidos · misma consulta, mismos datos, misma sesión',
+          head: ['Estructura de acceso', 'Nodo del plan', 'Páginas leídas', 'Tiempo real', 'Tamaño del índice'],
+          align: ['left', 'left', 'right', 'right', 'right'],
+          rows: [
+            ['Sin índice', '`Parallel Seq Scan`', '10.310', '**32,238 ms**', '—'],
+            ['B-Tree compuesto', '`Bitmap Index Scan` + *heap*', '977', '**1,063 ms**', '7.128 kB'],
+            ['Cubriente `INCLUDE`', '`Index Only Scan`', '**15**', '**0,312 ms**', '43 MB'],
+          ],
+        },
+        {
+          t: 'p',
+          text: 'El índice cubriente es **103 veces más rápido** que el recorrido secuencial y lee 687 veces menos páginas, con `Heap Fetches: 0` como prueba de que nunca tocó la tabla. El precio está en la última columna: ocupa 43 MB contra 7 MB del B-Tree simple, porque arrastra una copia de `debe` en cada hoja. Esa es exactamente la compensación espacio/tiempo que decide un índice cubriente.',
+        },
+        {
+          t: 'warn',
+          text: 'El `Index Only Scan` solo evita el *heap* mientras el {{mapa de visibilidad|g-visibility-map}} marque las páginas como visibles para todos. Tras una carga masiva sin `VACUUM`, el mismo plan vuelve a mostrar `Heap Fetches` distinto de cero y pierde su ventaja.',
+        },
+      ],
     },
   ],
 

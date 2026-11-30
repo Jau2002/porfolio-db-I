@@ -212,10 +212,83 @@ export const cap3: Chapter = {
     },
 
     {
-      t: 'pending',
-      state: 'PENDIENTE_DE_EVIDENCIA_OPCIONAL',
-      label: 'Capítulo 3',
-      text: 'Pruebas cortas ejecutadas en PostgreSQL de `CHECK` aceptando `UNKNOWN`, `MATCH FULL` y `UNIQUE NULLS NOT DISTINCT`.',
+      t: 'evidence',
+      title: 'Laboratorio Ejecutado · Lógica Trivaluada en la Práctica',
+      assets: [],
+      intro:
+        'Tres pruebas cortas ejecutadas en **PostgreSQL 18.6** (script `scripts/labs/03_nulos_check_match.sql`, esquema aislado `lab_nulos`). Cada una muestra una consecuencia distinta de que `NULL` no sea un valor sino una ausencia.',
+      body: [
+        { t: 'h', lvl: 3, text: 'A · El `CHECK` solo rechaza `FALSE`, nunca `UNKNOWN`' },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'CONSTRAINT ck_mayor_edad CHECK (edad >= 18) · salida real',
+          code: `INSERT INTO empleado (id, edad) VALUES (1, 15);     -- 15 >= 18  -> FALSE
+ERROR:  new row for relation "empleado" violates check constraint "ck_mayor_edad"
+DETAIL:  Failing row contains (1, 15).
+
+INSERT INTO empleado (id, edad) VALUES (2, NULL);  -- NULL >= 18 -> UNKNOWN
+INSERT 0 1
+
+ id | edad | evaluacion_del_check
+----+------+----------------------
+  2 |      |
+(1 row)`,
+        },
+        {
+          t: 'warn',
+          text: 'La fila con `edad` ausente **entró**: un `CHECK` acepta todo lo que no evalúe explícitamente a `FALSE`. Para que la regla sea real hace falta además `NOT NULL`, o escribir `CHECK (edad IS NOT NULL AND edad >= 18)`.',
+        },
+        { t: 'h', lvl: 3, text: 'B · `MATCH SIMPLE` (por defecto) vs. `MATCH FULL`' },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'FK compuesta (id_empresa, id_sede) · misma fila, dos semánticas',
+          code: `-- MATCH SIMPLE: basta UN NULL para que la FK ni siquiera se verifique
+INSERT INTO contrato_simple (id, id_empresa, id_sede) VALUES (10, 1, NULL);
+ id | id_empresa | id_sede
+----+------------+---------
+ 10 |          1 |
+(1 row)
+
+-- MATCH FULL: la misma fila es rechazada
+INSERT INTO contrato_full (id, id_empresa, id_sede) VALUES (10, 1, NULL);
+ERROR:  insert or update on table "contrato_full" violates foreign key constraint
+        "contrato_full_id_empresa_id_sede_fkey"
+DETAIL:  MATCH FULL does not allow mixing of null and nonnull key values.
+
+-- MATCH FULL sí admite la ausencia TOTAL de la referencia
+INSERT INTO contrato_full (id, id_empresa, id_sede) VALUES (11, NULL, NULL);
+ id | id_empresa | id_sede
+----+------------+---------
+ 11 |            |
+(1 row)`,
+        },
+        {
+          t: 'p',
+          text: 'Con `MATCH SIMPLE`, la fila `(1, NULL)` afirma pertenecer a la empresa 1 y a ninguna sede, y el motor **no comprueba nada**: es un huérfano parcial legal. `MATCH FULL` exige la regla del todo o nada.',
+        },
+        { t: 'h', lvl: 3, text: 'C · `UNIQUE` y la distinguibilidad de los `NULL`' },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'UNIQUE clásico vs. UNIQUE NULLS NOT DISTINCT (PostgreSQL 15+)',
+          code: `INSERT INTO doc_default VALUES (1, NULL), (2, NULL);   -- UNIQUE clasico
+ filas_con_nit_null
+--------------------
+                  2
+(1 row)
+
+INSERT INTO doc_estricto VALUES (1, NULL);             -- UNIQUE NULLS NOT DISTINCT
+INSERT INTO doc_estricto VALUES (2, NULL);
+ERROR:  duplicate key value violates unique constraint "doc_estricto_nit_key"
+DETAIL:  Key (nit)=(null) already exists.`,
+        },
+        {
+          t: 'p',
+          text: 'Un `UNIQUE` clásico admite tantos `NULL` como se quiera, porque dos ausencias no son comparables entre sí. `NULLS NOT DISTINCT` invierte el criterio y trata todos los `NULL` como un mismo valor: útil cuando «sin documento» debe poder existir **una sola vez**.',
+        },
+      ],
     },
   ],
 

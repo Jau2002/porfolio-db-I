@@ -1,0 +1,24 @@
+ pg_sleep 
+----------
+ 
+
+[S2] BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE
+[S2] lee el saldo disponible (todavia sin ver a la sesion 1):
+ saldo_visto 
+-------------
+  5000000.00
+
+ pg_sleep 
+----------
+ 
+
+[S2] decide retirar 3.000.000 e inserta su asiento 9912:
+psql:08b_writeskew_sesion2.sql:21: ERROR:  40001: could not serialize access due to read/write dependencies among transactions
+DETAIL:  Reason code: Canceled on identification as a pivot, during write.
+HINT:  The transaction might succeed if retried.
+LOCATION:  OnConflict_CheckForSerializationFailure, predicate.c:4668
+psql:08b_writeskew_sesion2.sql:26: ERROR:  25P02: current transaction is aborted, commands ignored until end of transaction block
+LOCATION:  exec_simple_query, postgres.c:1140
+psql:08b_writeskew_sesion2.sql:31: ERROR:  25P02: current transaction is aborted, commands ignored until end of transaction block
+LOCATION:  exec_simple_query, postgres.c:1140
+[S2] COMMIT

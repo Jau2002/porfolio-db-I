@@ -1,0 +1,27 @@
+ profundidad | codigo_indentado |           nombre           |          ruta          
+-------------+------------------+----------------------------+------------------------
+           1 | 1                | ACTIVO                     | 1
+           2 |   11             | DISPONIBLE                 | 1 > 11
+           3 |     1105         | CAJA                       | 1 > 11 > 1105
+           4 |       110505     | CAJA GENERAL               | 1 > 11 > 1105 > 110505
+           4 |       110510     | CAJA MENOR                 | 1 > 11 > 1105 > 110510
+           3 |     1110         | BANCOS                     | 1 > 11 > 1110
+           4 |       111005     | BANCO BOGOTA CTA CORRIENTE | 1 > 11 > 1110 > 111005
+           4 |       111010     | BANCO DAVIVIENDA AHORROS   | 1 > 11 > 1110 > 111010
+           2 |   13             | DEUDORES                   | 1 > 13
+           3 |     1305         | CLIENTES NACIONALES        | 1 > 13 > 1305
+
+ codigo |          nombre          | nivel | debe_consolidado | haber_consolidado 
+--------+--------------------------+-------+------------------+-------------------
+ 1      | ACTIVO                   |     1 |      10855000.00 |        3520000.00
+ 11     | DISPONIBLE               |     2 |       8255000.00 |        2570000.00
+ 13     | DEUDORES                 |     2 |       2600000.00 |         950000.00
+ 2      | PASIVO                   |     1 |        450000.00 |         450000.00
+ 22     | PROVEEDORES              |     2 |        450000.00 |         450000.00
+ 3      | PATRIMONIO               |     1 |             0.00 |        3105000.00
+ 31     | CAPITAL SOCIAL           |     2 |             0.00 |        3105000.00
+ 4      | INGRESOS                 |     1 |             0.00 |        6800000.00
+ 41     | INGRESOS OPERACIONALES   |     2 |             0.00 |        6800000.00
+ 5      | GASTOS                   |     1 |       2570000.00 |              0.00
+ 51     | GASTOS DE ADMINISTRACION |     2 |       2570000.00 |              0.00
+

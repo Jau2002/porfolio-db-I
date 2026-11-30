@@ -1,0 +1,30 @@
+psql:03_nulos_check_match.sql:9: NOTICE:  schema "lab_nulos" does not exist, skipping
+=== A1 · edad = 15 -> FALSE -> rechazado ===========================
+psql:03_nulos_check_match.sql:21: ERROR:  new row for relation "empleado" violates check constraint "ck_mayor_edad"
+DETAIL:  Failing row contains (1, 15).
+=== A2 · edad = NULL -> UNKNOWN -> ACEPTADO ========================
+ id | edad | evaluacion_del_check 
+----+------+----------------------
+  2 |      | 
+
+=== B1 · MATCH SIMPLE con (1, NULL) -> ACEPTADO (huerfano parcial) =
+ id | id_empresa | id_sede 
+----+------------+---------
+ 10 |          1 |        
+
+=== B2 · MATCH FULL con la MISMA fila -> rechazado =================
+psql:03_nulos_check_match.sql:56: ERROR:  insert or update on table "contrato_full" violates foreign key constraint "contrato_full_id_empresa_id_sede_fkey"
+DETAIL:  MATCH FULL does not allow mixing of null and nonnull key values.
+=== B3 · MATCH FULL con ambas columnas NULL -> ACEPTADO ============
+ id | id_empresa | id_sede 
+----+------------+---------
+ 11 |            |        
+
+=== C1 · UNIQUE clasico: dos NULL conviven =========================
+ filas_con_nit_null 
+--------------------
+                  2
+
+=== C2 · UNIQUE NULLS NOT DISTINCT: el segundo NULL es duplicado ===
+psql:03_nulos_check_match.sql:79: ERROR:  duplicate key value violates unique constraint "doc_estricto_nit_key"
+DETAIL:  Key (nit)=(null) already exists.

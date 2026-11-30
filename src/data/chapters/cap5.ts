@@ -144,10 +144,75 @@ SELECT id_cuenta, codigo, nombre, profundidad, ruta_jerarquica
 FROM arbol_cuentas ORDER BY ruta_jerarquica;`,
     },
     {
-      t: 'pending',
-      state: 'PENDIENTE_DE_EVIDENCIA',
-      label: 'HUECO #5 · CTE recursivo ejecutado',
-      text: 'Pendiente ejecutar sobre `contabilidad_db` y adjuntar salida real verificada.',
+      t: 'evidence',
+      title: 'Laboratorio Ejecutado · `WITH RECURSIVE` sobre `plan_cuenta`',
+      assets: [],
+      intro:
+        'Ejecutado en **PostgreSQL 18.6** sobre `contabilidad_db` (script `scripts/labs/05_cte_recursivo.sql`). La jerarquía real del PUC tiene 4 niveles (clase → grupo → cuenta → subcuenta auxiliar) y el CTE la recorre sin conocer esa profundidad de antemano.',
+      body: [
+        {
+          t: 'code',
+          lang: 'sql',
+          caption: 'Explosión jerárquica desde la clase 1 (ACTIVO)',
+          code: `WITH RECURSIVE arbol_cuentas AS (
+    SELECT c.id_cuenta, c.id_cuenta_padre, c.codigo, c.nombre, c.nivel,
+           1 AS profundidad, c.codigo::text AS ruta
+    FROM plan_cuenta c
+    WHERE c.codigo = '1'
+  UNION ALL
+    SELECT h.id_cuenta, h.id_cuenta_padre, h.codigo, h.nombre, h.nivel,
+           a.profundidad + 1, a.ruta || ' > ' || h.codigo
+    FROM plan_cuenta h
+    JOIN arbol_cuentas a ON h.id_cuenta_padre = a.id_cuenta
+)
+SELECT profundidad,
+       repeat('  ', profundidad - 1) || codigo AS codigo_indentado,
+       nombre, ruta
+FROM arbol_cuentas
+ORDER BY ruta;`,
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Salida real verificada',
+          code: ` profundidad | codigo_indentado |           nombre           |          ruta
+-------------+------------------+----------------------------+------------------------
+           1 | 1                | ACTIVO                     | 1
+           2 |   11             | DISPONIBLE                 | 1 > 11
+           3 |     1105         | CAJA                       | 1 > 11 > 1105
+           4 |       110505     | CAJA GENERAL               | 1 > 11 > 1105 > 110505
+           4 |       110510     | CAJA MENOR                 | 1 > 11 > 1105 > 110510
+           3 |     1110         | BANCOS                     | 1 > 11 > 1110
+           4 |       111005     | BANCO BOGOTA CTA CORRIENTE | 1 > 11 > 1110 > 111005
+           4 |       111010     | BANCO DAVIVIENDA AHORROS   | 1 > 11 > 1110 > 111010
+           2 |   13             | DEUDORES                   | 1 > 13
+           3 |     1305         | CLIENTES NACIONALES        | 1 > 13 > 1305
+(10 rows)`,
+        },
+        {
+          t: 'p',
+          text: 'La segunda consulta del laboratorio invierte el sentido: en lugar de bajar por el árbol, **consolida hacia arriba** los movimientos de todos los descendientes de cada clase y grupo, de nuevo sin fijar la profundidad.',
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Saldos consolidados de enero 2026 que suben por el árbol',
+          code: ` codigo |          nombre          | nivel | debe_consolidado | haber_consolidado
+--------+--------------------------+-------+------------------+-------------------
+ 1      | ACTIVO                   |     1 |      10855000.00 |        3520000.00
+ 11     | DISPONIBLE               |     2 |       8255000.00 |        2570000.00
+ 13     | DEUDORES                 |     2 |       2600000.00 |         950000.00
+ 2      | PASIVO                   |     1 |        450000.00 |         450000.00
+ 22     | PROVEEDORES              |     2 |        450000.00 |         450000.00
+ 3      | PATRIMONIO               |     1 |             0.00 |        3105000.00
+ 31     | CAPITAL SOCIAL           |     2 |             0.00 |        3105000.00
+ 4      | INGRESOS                 |     1 |             0.00 |        6800000.00
+ 41     | INGRESOS OPERACIONALES   |     2 |             0.00 |        6800000.00
+ 5      | GASTOS                   |     1 |       2570000.00 |              0.00
+ 51     | GASTOS DE ADMINISTRACION |     2 |       2570000.00 |              0.00
+(11 rows)`,
+        },
+      ],
     },
 
     { t: 'h', lvl: 2, id: 'sec-5-4', text: '5.4 Funciones de Ventana (*Window Functions*)' },
@@ -177,10 +242,68 @@ FROM arbol_cuentas ORDER BY ruta_jerarquica;`,
       text: '**Trampa `ROWS` vs. `RANGE`:** Por defecto `ORDER BY` en una ventana usa `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` (agrupa empates de fecha en el mismo acumulado). Para un libro mayor auxiliar línea por línea se declara explícitamente `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` con desempate (`ORDER BY fecha, id_movimiento`).',
     },
     {
-      t: 'pending',
-      state: 'PENDIENTE_DE_EVIDENCIA',
-      label: 'HUECO #6 · Window functions ejecutadas',
-      text: 'Pendiente ejecutar sobre `contabilidad_db` un libro mayor auxiliar con saldo acumulado y adjuntar tabla de salida real.',
+      t: 'evidence',
+      title: 'Laboratorio Ejecutado · Libro Mayor Auxiliar con Saldo Acumulado',
+      assets: [],
+      intro:
+        'Ejecutado en **PostgreSQL 18.6** sobre `contabilidad_db` (script `scripts/labs/06_window_functions.sql`). Libro auxiliar de la cuenta `111005` (BANCO BOGOTA CTA CORRIENTE) durante enero de 2026, con el marco `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` declarado explícitamente.',
+      body: [
+        {
+          t: 'code',
+          lang: 'sql',
+          caption: 'Saldo acumulado línea por línea, sin subconsulta correlacionada',
+          code: `SELECT a.fecha, a.numero AS asiento, a.descripcion, m.debe, m.haber,
+       sum(m.debe - m.haber) OVER (
+           ORDER BY a.fecha, a.numero
+           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) AS saldo_acumulado,
+       row_number() OVER (ORDER BY a.fecha, a.numero) AS linea
+FROM movimiento m
+JOIN asiento a     ON a.id_asiento = m.id_asiento
+JOIN plan_cuenta c ON c.id_cuenta  = m.id_cuenta
+WHERE c.codigo = '111005'
+  AND a.fecha BETWEEN DATE '2026-01-01' AND DATE '2026-01-31'
+ORDER BY a.fecha, a.numero;`,
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Salida real verificada',
+          code: `   fecha    | asiento |             descripcion              |    debe    |   haber    | saldo_acumulado | linea
+------------+---------+--------------------------------------+------------+------------+-----------------+-------
+ 2026-01-02 |       1 | Aporte inicial de capital en banco   | 3105000.00 |       0.00 |      3105000.00 |     1
+ 2026-01-05 |       2 | Venta de mercancia de contado        | 4200000.00 |       0.00 |      7305000.00 |     2
+ 2026-01-09 |       3 | Pago de nomina administrativa        |       0.00 | 1800000.00 |      5505000.00 |     3
+ 2026-01-18 |       5 | Recaudo de cartera cliente El Dorado |  950000.00 |       0.00 |      6455000.00 |     4
+ 2026-01-22 |       6 | Pago a proveedor Papeleria Nacional  |       0.00 |  450000.00 |      6005000.00 |     5
+ 2026-01-30 |       8 | Gastos diversos del mes              |       0.00 |  320000.00 |      5685000.00 |     6
+(6 rows)`,
+        },
+        {
+          t: 'p',
+          text: 'El mismo script ejecuta dos ventanas más sobre los datos reales: **`RANK()` con participación porcentual** por centro de costo (agregado anidado `sum(sum(...)) OVER ()`) y **`LAG()`** para la variación contra el movimiento anterior.',
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'RANK + porcentaje del total y LAG · salida real',
+          code: ` centro | total_debe | puesto | pct_del_total
+--------+------------+--------+---------------
+ VEN    | 7750000.00 |      1 |         55.86
+ ADM    | 6125000.00 |      2 |         44.14
+(2 rows)
+
+   fecha    | asiento |    neto     | neto_anterior |  variacion
+------------+---------+-------------+---------------+-------------
+ 2026-01-02 |       1 |  3105000.00 |               |
+ 2026-01-05 |       2 |  4200000.00 |    3105000.00 |  1095000.00
+ 2026-01-09 |       3 | -1800000.00 |    4200000.00 | -6000000.00
+ 2026-01-18 |       5 |   950000.00 |   -1800000.00 |  2750000.00
+ 2026-01-22 |       6 |  -450000.00 |     950000.00 | -1400000.00
+ 2026-01-30 |       8 |  -320000.00 |    -450000.00 |   130000.00
+(6 rows)`,
+        },
+      ],
     },
 
     { t: 'h', lvl: 2, id: 'sec-5-5', text: '5.5 Vistas (`VIEW`) vs. Vistas Materializadas (`MATERIALIZED VIEW`)' },

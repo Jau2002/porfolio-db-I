@@ -1,0 +1,28 @@
+ documento |           nombre           |   tipo    | num_movimientos | total_debe | total_haber 
+-----------+----------------------------+-----------+-----------------+------------+-------------
+ C001      | Comercial El Dorado S.A.S. | CLIENTE   |               4 | 5150000.00 |  5150000.00
+ C002      | Almacenes Guadalupe Ltda.  | CLIENTE   |               2 | 2600000.00 |  2600000.00
+ O001      | DIAN                       | OTRO      |               0 |          0 |           0
+ P001      | Papeleria Nacional S.A.    | PROVEEDOR |               4 |  900000.00 |   900000.00
+
+ documento | num_movimientos 
+-----------+-----------------
+ C001      |               4
+ C002      |               2
+ P001      |               4
+
+ documento | nombre | tipo 
+-----------+--------+------
+ O001      | DIAN   | OTRO
+
+ codigo |           nombre           
+--------+----------------------------
+ 111005 | BANCO BOGOTA CTA CORRIENTE
+
+ numero |             descripcion              
+--------+--------------------------------------
+      4 | Compra de papeleria a credito
+      5 | Recaudo de cartera cliente El Dorado
+      6 | Pago a proveedor Papeleria Nacional
+      8 | Gastos diversos del mes
+

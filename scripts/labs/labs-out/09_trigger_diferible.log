@@ -1,0 +1,18 @@
+=== (A) TRANSACCION DESCUADRADA · debe fallar en el COMMIT =========
+-- las filas ya estan insertadas y el trigger aun no se dispara:
+ movimientos_del_asiento_901 
+-----------------------------
+                           1
+
+psql:09_trigger_diferible.sql:61: ERROR:  Asiento 60009 descuadrado al COMMIT: debe=500000.00 haber=0.00 (diferencia 500000.00)
+CONTEXT:  PL/pgSQL function fn_verificar_partida_doble() line 13 at RAISE
+-- la transaccion quedo revertida por completo:
+ asientos_901_persistidos 
+--------------------------
+                        0
+
+=== (B) TRANSACCION CUADRADA · debe confirmar ======================
+ numero |        descripcion         | total_debe | total_haber 
+--------+----------------------------+------------+-------------
+    902 | Asiento cuadrado de prueba |  500000.00 |   500000.00
+

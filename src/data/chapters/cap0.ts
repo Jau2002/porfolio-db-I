@@ -258,10 +258,81 @@ export const cap0: Chapter = {
     },
 
     {
-      t: 'pending',
-      state: 'PENDIENTE_DE_EVIDENCIA_OPCIONAL',
-      label: 'Capítulo 0',
-      text: 'No existe aún un laboratorio empírico comparando tiempos o corrupción concurrente entre un archivo plano (CSV/JSON) y PostgreSQL. El capítulo queda sustentado con la selección de motor/SO y la topología en capas.',
+      t: 'evidence',
+      title: 'Laboratorio Ejecutado · Archivo Plano vs. DBMS, Medido',
+      assets: [],
+      intro:
+        'Las dos diferencias de la tabla anterior, comprobadas sobre la misma máquina (**PostgreSQL 18.6**, script `scripts/labs/01_archivo_vs_dbms.sh`): primero la actualización concurrente, después la búsqueda selectiva sobre 1.000.000 de filas.',
+      body: [
+        { t: 'h', lvl: 3, text: '1 · Dos retiros simultáneos sobre el mismo saldo' },
+        {
+          t: 'p',
+          text: 'Dos procesos hacen exactamente lo mismo —leer el saldo, restar 100.000 y escribir el resultado— sobre un CSV de una sola fila con saldo inicial `1.000.000`:',
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'Salida real del archivo plano',
+          code: `-- estado inicial del archivo:
+cuenta,saldo
+110505,1000000
+
+-- estado final del archivo tras DOS retiros de 100.000:
+cuenta,saldo
+110505,900000
+   (esperado por el negocio: 800000)`,
+        },
+        {
+          t: 'warn',
+          text: '**Actualización perdida (*lost update*).** Los dos procesos leyeron `1.000.000`, los dos restaron y el segundo sobrescribió al primero: un retiro se evaporó sin error, sin log y sin forma de detectarlo después. El archivo quedó en un estado que el negocio nunca autorizó.',
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'El mismo par de retiros concurrentes dentro de PostgreSQL',
+          code: `BEGIN;
+UPDATE lab_archivo.cuenta_saldo SET saldo = saldo - 100000 WHERE cuenta = '110505';
+COMMIT;        -- ejecutado por dos sesiones simultaneas
+
+ cuenta |   saldo
+--------+-----------
+ 110505 | 800000.00
+(1 row)`,
+        },
+        {
+          t: 'p',
+          text: 'El motor serializó las dos escrituras sobre la misma fila: la segunda transacción esperó el bloqueo, releyó el valor confirmado y aplicó su resta sobre él. **Ningún retiro se perdió** y no hizo falta escribir una sola línea de lógica de bloqueo en la aplicación.',
+        },
+        { t: 'h', lvl: 3, text: '2 · Buscar 2.010 filas entre 1.000.000' },
+        {
+          t: 'p',
+          text: 'La misma tabla `movimiento` exportada a CSV (35 MB) y consultada con la misma pregunta: cuántos movimientos y qué suma de débitos tiene un centro de costo para un tercero concreto.',
+        },
+        {
+          t: 'table',
+          caption: 'Resultados medidos · misma pregunta, mismos datos',
+          head: ['Almacenamiento', 'Mecanismo de acceso', 'Resultado', 'Tiempo'],
+          align: ['left', 'left', 'left', 'right'],
+          rows: [
+            [
+              '**Archivo CSV (35 MB)**',
+              'Recorrido secuencial completo (`awk`)',
+              '`filas=2010 suma_debe=471088545.95`',
+              '**215 ms**',
+            ],
+            [
+              '**PostgreSQL**',
+              '`Index Only Scan` sobre índice cubriente',
+              '`filas=2010 suma_debe=471088545.95`',
+              '**2,383 ms**',
+            ],
+          ],
+        },
+        {
+          t: 'p',
+          text: 'Las dos rutas devuelven exactamente la misma cifra, así que la comparación es limpia: el motor respondió **90 veces más rápido** sin leer el 99,8 % de los datos. La diferencia no está en el lenguaje ni en el hardware, sino en que el archivo plano no tiene ninguna estructura de acceso y el motor la mantiene por su cuenta [→ Cap. 7].',
+        },
+      ],
     },
   ],
 

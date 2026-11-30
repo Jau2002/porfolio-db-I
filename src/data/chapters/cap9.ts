@@ -135,10 +135,80 @@ FOR EACH ROW EXECUTE FUNCTION fn_validar_partida_doble();`,
     },
 
     {
-      t: 'pending',
-      state: 'PENDIENTE_DE_EVIDENCIA',
-      label: 'HUECO #9 · Ejecución real de trigger diferible y auditoría',
-      text: 'El patrón SQL superior ilustra la implementación exacta sobre `contabilidad_db`, pero no cuenta aún con salida verificada en el portafolio. Pendiente ejecutar una transacción que falle al `COMMIT` con asiento descuadrado y otra que confirme con asiento cuadrado.',
+      t: 'evidence',
+      title: 'Laboratorio Ejecutado · `CONSTRAINT TRIGGER ... DEFERRABLE INITIALLY DEFERRED`',
+      assets: [],
+      intro:
+        'Ejecutado en **PostgreSQL 18.6** sobre `contabilidad_db` (script `scripts/labs/09_trigger_diferible.sql`). La partida doble no puede verificarse fila a fila: durante la carga de un asiento el débito existe antes que el crédito. La verificación se difiere hasta el `COMMIT`, cuando el asiento ya está completo.',
+      body: [
+        {
+          t: 'code',
+          lang: 'plpgsql',
+          caption: 'Trigger instalado sobre `movimiento`',
+          code: `CREATE OR REPLACE FUNCTION fn_verificar_partida_doble() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_id_asiento bigint := coalesce(NEW.id_asiento, OLD.id_asiento);
+    v_debe  numeric(20,2);
+    v_haber numeric(20,2);
+BEGIN
+    SELECT coalesce(sum(debe), 0), coalesce(sum(haber), 0)
+      INTO v_debe, v_haber
+      FROM movimiento
+     WHERE id_asiento = v_id_asiento;
+
+    IF v_debe <> v_haber THEN
+        RAISE EXCEPTION
+            'Asiento % descuadrado al COMMIT: debe=% haber=% (diferencia %)',
+            v_id_asiento, v_debe, v_haber, v_debe - v_haber
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+CREATE CONSTRAINT TRIGGER trg_partida_doble
+    AFTER INSERT OR UPDATE OR DELETE ON movimiento
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_verificar_partida_doble();`,
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'A · Transacción descuadrada: las filas entran, el COMMIT las revierte',
+          code: `-- las filas ya estan insertadas y el trigger aun no se dispara:
+ movimientos_del_asiento_901
+-----------------------------
+                           1
+
+COMMIT;
+ERROR:  Asiento 60009 descuadrado al COMMIT: debe=500000.00 haber=0.00 (diferencia 500000.00)
+CONTEXT:  PL/pgSQL function fn_verificar_partida_doble() line 13 at RAISE
+
+-- la transaccion quedo revertida por completo:
+ asientos_901_persistidos
+--------------------------
+                        0`,
+        },
+        {
+          t: 'p',
+          text: 'La secuencia es la prueba de que el aplazamiento funciona: **dentro** de la transacción el asiento existe con una sola partida y nadie se queja; el error aparece exactamente en el `COMMIT`, y el `ROLLBACK` implícito borra también el encabezado del asiento.',
+        },
+        {
+          t: 'code',
+          lang: 'text',
+          caption: 'B · Transacción cuadrada: confirma sin intervención',
+          code: ` numero |        descripcion         | total_debe | total_haber
+--------+----------------------------+------------+-------------
+    902 | Asiento cuadrado de prueba |  500000.00 |   500000.00
+(1 row)`,
+        },
+        {
+          t: 'quote',
+          text: 'Con un trigger `FOR EACH ROW` no diferido, la transacción (A) habría fallado en el **primer** `INSERT`, haciendo imposible registrar cualquier asiento: el cuadre solo existe cuando ambas partidas están escritas. Diferir la verificación al `COMMIT` es lo que permite que la regla contable y el flujo de carga coexistan.',
+        },
+      ],
     },
 
     {
