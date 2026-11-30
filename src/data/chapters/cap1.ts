@@ -68,10 +68,11 @@ export const cap1: Chapter = {
       text: 'Se produce cuando una entidad central actúa como el extremo `1` de **dos o más relaciones `1:N` que divergen en abanico**, omitiendo el vínculo directo que existe en la realidad entre las entidades de los extremos.',
     },
     {
-      t: 'ascii',
-      caption: 'Topología que genera la trampa de abanico',
-      code: `MODELO CON FAN TRAP:
-[ DEPARTAMENTO ] N >──── 1 [ DIVISION ] 1 ────< N [ EMPLEADO ]`,
+      t: 'evidence',
+      title: 'Fan Trap · Modelo Original (Diagrama Propio)',
+      assets: ['AST-22'],
+      intro:
+        '`DIVISION` queda como el extremo `1` de dos relaciones `1:N` que divergen en abanico hacia `DEPARTAMENTO` y `EMPLEADO`, sin vínculo directo entre esos dos extremos.',
     },
     {
       t: 'p',
@@ -90,9 +91,11 @@ export const cap1: Chapter = {
     },
     { t: 'p', text: '**Resolución estructural:** Reconstruir la cadena de pertenencia real eliminando el abanico:' },
     {
-      t: 'ascii',
-      code: `MODELO CORREGIDO:
-[ DIVISION ] 1 ────< N [ DEPARTAMENTO ] 1 ────< N [ EMPLEADO ]`,
+      t: 'evidence',
+      title: 'Fan Trap · Modelo Corregido (Diagrama Propio)',
+      assets: ['AST-23'],
+      intro:
+        'La cadena de pertenencia real se reconstruye en serie: `DIVISION 1—N DEPARTAMENTO 1—N EMPLEADO`. Cada empleado queda anclado a un departamento concreto y el cruce ambiguo desaparece.',
     },
 
     { t: 'h', lvl: 3, text: 'B. Trampa de Abismo (*Chasm Trap*)' },
@@ -101,9 +104,11 @@ export const cap1: Chapter = {
       text: 'Se produce cuando existe una ruta aparente entre dos entidades pasando por una entidad intermedia, pero **al menos una de las relaciones en el camino tiene {{participación parcial|g-participacion-parcial}} (opcionalidad `0`)**.',
     },
     {
-      t: 'ascii',
-      code: `MODELO CON CHASM TRAP:
-[ SUCURSAL ] 1 ────< 0..N [ EMPLEADO ] 0..1 ────< 0..N [ PROPIEDAD ]`,
+      t: 'evidence',
+      title: 'Chasm Trap · Modelo Original (Diagrama Propio)',
+      assets: ['AST-24'],
+      intro:
+        'La ruta `SUCURSAL → EMPLEADO → PROPIEDAD` existe en el papel, pero la participación opcional en el eslabón intermedio abre el abismo.',
     },
     {
       t: 'p',
@@ -114,18 +119,11 @@ export const cap1: Chapter = {
       text: '**Resolución estructural:** Agregar la relación directa faltante entre `SUCURSAL` y `PROPIEDAD` con participación obligatoria (`1..1` desde `PROPIEDAD`), manteniendo la relación opcional con `EMPLEADO` solo para la asignación operativa:',
     },
     {
-      t: 'ascii',
-      code: `MODELO CORREGIDO:
-[ SUCURSAL ] 1 ────< 0..N [ EMPLEADO ] 0..1 ────< 0..N [ PROPIEDAD ]
-     1                                                       ▲
-     └────────────────────────── 1..1 ───────────────────────┘
-                       (administra directamente)`,
-    },
-    {
-      t: 'pending',
-      state: 'PENDIENTE_DE_EVIDENCIA',
-      label: 'HUECO #1 · Diagramación',
-      text: 'Ninguno de los 7 diagramas actuales documenta un caso *Antes / Después* exclusivo de *Fan Trap* y *Chasm Trap*. Cuando el autor cree un diagrama Draw.io (exportado a `.svg`/`.png`), se integrará aquí.',
+      t: 'evidence',
+      title: 'Chasm Trap · Modelo Corregido (Diagrama Propio)',
+      assets: ['AST-25'],
+      intro:
+        'Se añade la relación directa `SUCURSAL —administra directamente— PROPIEDAD` con participación obligatoria desde `PROPIEDAD`, y la asignación a `EMPLEADO` permanece opcional. Ninguna propiedad vuelve a perderse en la consulta.',
     },
 
     { t: 'h', lvl: 2, id: 'sec-1-2', text: '1.2 Constructores Fundamentales y Avanzados del MER' },

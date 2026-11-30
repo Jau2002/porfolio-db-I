@@ -182,31 +182,11 @@ export const cap0: Chapter = {
       text: 'En 1975, el comité ANSI/X3/SPARC propuso dividir un sistema de bases de datos en **tres niveles de abstracción** para permitir que la base de datos evolucione en disco y en estructura lógica sin obligar a reescribir todas las aplicaciones que la consumen.',
     },
     {
-      t: 'ascii',
-      caption: 'Arquitectura de tres esquemas ANSI/SPARC y sus dos mapeos de independencia',
-      code: `+-----------------------------------------------------------------------------+
-|  NIVEL EXTERNO (Vistas / Subesquemas por consumidor)                        |
-|  Lo que cada usuario o aplicación ve (ej. reportes financieros, consultas   |
-|  específicas de una API). Oculta tablas internas irrelevantes o sensibles.  |
-+-----------------------------------------------------------------------------+
-                    ▲                                   │
-                    │  Mapeo Externo ↔ Conceptual       │
-                    │  (INDEPENDENCIA LÓGICA DE DATOS)  │
-                    ▼                                   │
-+-----------------------------------------------------------------------------+
-|  NIVEL CONCEPTUAL (Esquema Lógico Global)                                   |
-|  Describe TODAS las entidades, tipos de datos, relaciones y restricciones   |
-|  del dominio completo, sin detallar cómo se guardan los bytes en disco.     |
-+-----------------------------------------------------------------------------+
-                    ▲                                   │
-                    │  Mapeo Conceptual ↔ Interno       │
-                    │  (INDEPENDENCIA FÍSICA DE DATOS)  │
-                    ▼                                   │
-+-----------------------------------------------------------------------------+
-|  NIVEL INTERNO (Almacenamiento Físico)                                      |
-|  Organización real en disco: páginas de almacenamiento, estructuras de      |
-|  índices, compresión, particiones físicas y ubicación en volúmenes.         |
-+-----------------------------------------------------------------------------+`,
+      t: 'evidence',
+      title: 'Arquitectura de Tres Esquemas ANSI/SPARC y sus Dos Mapeos de Independencia',
+      assets: ['AST-26'],
+      intro:
+        'Diagrama propio de los tres niveles de abstracción y de los dos mapeos que los conectan: **Externo ↔ Conceptual** (independencia lógica) y **Conceptual ↔ Interno** (independencia física).',
     },
     { t: 'h', lvl: 3, text: 'Independencia Física de Datos' },
     {
@@ -267,6 +247,14 @@ export const cap0: Chapter = {
           text: 'El acceso administrativo a las tres máquinas virtuales (`vm-web`, `vm-api`, `vm-db`) se canaliza exclusivamente a través de **Azure Bastion** (en su propia subred con {{NSG|g-nsg}}). Las capas operativas se dividen en tres subredes con NSG independientes (`snet-web` con Angular + Nginx, `snet-app` con FastAPI y `snet-data` con PostgreSQL aislado sin IP pública, aceptando solo conexiones cifradas por {{TLS|g-tls}} desde la subred de aplicación), apoyadas por resolución de **DNS privado** interno y un **NAT Gateway** con IP pública dedicada para que `vm-api` y `vm-db` descarguen actualizaciones salientes sin exponerse a tráfico entrante.',
         },
       ],
+    },
+
+    {
+      t: 'evidence',
+      title: 'Puesta en Marcha Verificada de las Tres Capas',
+      assets: ['AST-27', 'AST-28', 'AST-29'],
+      intro:
+        'Documentación de la implementación real de cada capa de la topología: aprovisionamiento de las máquinas virtuales sobre Ubuntu Server, instalación y aseguramiento del motor PostgreSQL, y conexión de la aplicación web contra `contabilidad_db`.',
     },
 
     {

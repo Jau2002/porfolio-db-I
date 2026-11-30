@@ -109,9 +109,9 @@ export const ASSETS: Record<string, Asset> = {
   'AST-07': {
     id: 'AST-07',
     title: 'Taller Automotriz (MER + ISA + Recursiva M:N)',
-    available: false,
-    missingReason:
-      'El archivo `ejercicio_1.drawio.html` declarado en el inventario no está en `public/evidencias/`, y su exportación `.png` sigue pendiente. No se renderiza ningún diagrama sustituto.',
+    image: { path: EV + 'ejercicio_1.drawio.png', format: 'png', label: 'ejercicio_1.drawio.png' },
+    available: true,
+    note: 'El inventario declara la fuente `ejercicio_1.drawio.html`; lo entregado es la exportación `evidencias/ejercicio_1.drawio.png`.',
   },
 
   'AST-08': {
@@ -146,17 +146,17 @@ export const ASSETS: Record<string, Asset> = {
   'AST-12': {
     id: 'AST-12',
     title: 'Logística Marítima (Agregación + Débil + ISA)',
-    available: false,
-    missingReason:
-      'El archivo fuente `taller.drawio` declarado en el inventario no está en `public/evidencias/` y su exportación `.png` sigue pendiente.',
+    image: { path: EV + 'taller.drawio.png', format: 'png', label: 'taller.drawio.png' },
+    available: true,
+    note: 'El inventario declara la fuente `taller.drawio`; lo entregado es la exportación `evidencias/taller.drawio.png`.',
   },
 
   'AST-13': {
     id: 'AST-13',
     title: 'Campeonato Universitario de Fútbol (Granularidad)',
-    available: false,
-    missingReason:
-      'El archivo fuente `Furvo.drawio` declarado en el inventario no está en `public/evidencias/` y su exportación `.png` sigue pendiente.',
+    image: { path: EV + 'furvo.drawio.png', format: 'png', label: 'furvo.drawio.png' },
+    available: true,
+    note: 'El inventario declara la fuente `Furvo.drawio`; lo entregado es la exportación `evidencias/furvo.drawio.png`.',
   },
 
   'AST-14': {
@@ -185,6 +185,7 @@ export const ASSETS: Record<string, Asset> = {
   'AST-17': {
     id: 'AST-17',
     title: 'Proyecto Contable · Esquema Relacional 3FN',
+    image: { path: EV + 'esquema-relacion-FN3.jpeg', format: 'jpg', label: 'esquema-relacion-FN3.jpeg' },
     docs: [
       {
         path: EV + '06_Modelo_Relacional_Crows_Foot.pdf',
@@ -193,7 +194,7 @@ export const ASSETS: Record<string, Asset> = {
       },
     ],
     available: true,
-    note: 'El inventario declara además la imagen `proy_relacional_3fn.svg`, que no está en `public/evidencias/`. Se ofrece únicamente el PDF verificado; no se sustituye el SVG por ninguna imagen generada.',
+    note: 'El inventario declara la imagen como `proy_relacional_3fn.svg`; lo entregado es `evidencias/esquema-relacion-FN3.jpeg`, exportado del mismo modelo relacional del PDF.',
   },
 
   'AST-18': {
@@ -235,6 +236,62 @@ export const ASSETS: Record<string, Asset> = {
     ],
     available: true,
   },
+
+  'AST-22': {
+    id: 'AST-22',
+    title: 'Fan Trap · Modelo Original',
+    image: { path: EV + 'fan_trap.png', format: 'png', label: 'fan_trap.png' },
+    available: true,
+  },
+
+  'AST-23': {
+    id: 'AST-23',
+    title: 'Fan Trap · Modelo Corregido',
+    image: { path: EV + 'fan-trap_corregido.png', format: 'png', label: 'fan-trap_corregido.png' },
+    available: true,
+  },
+
+  'AST-24': {
+    id: 'AST-24',
+    title: 'Chasm Trap · Modelo Original',
+    image: { path: EV + 'chasm-trap.png', format: 'png', label: 'chasm-trap.png' },
+    available: true,
+  },
+
+  'AST-25': {
+    id: 'AST-25',
+    title: 'Chasm Trap · Modelo Corregido',
+    image: { path: EV + 'chasm-trap-corregido.png', format: 'png', label: 'chasm-trap-corregido.png' },
+    available: true,
+  },
+
+  'AST-26': {
+    id: 'AST-26',
+    title: 'Arquitectura de Tres Esquemas ANSI/SPARC',
+    image: { path: EV + 'tres_esquemas.png', format: 'png', label: 'tres_esquemas.png' },
+    available: true,
+  },
+
+  'AST-27': {
+    id: 'AST-27',
+    title: 'Implementación de las Máquinas Virtuales (Ubuntu Server en Azure)',
+    docs: [{ path: EV + '02_Implementacion_VM.pdf', format: 'pdf', label: '02_Implementacion_VM.pdf' }],
+    available: true,
+  },
+
+  'AST-28': {
+    id: 'AST-28',
+    title: 'Implementación del RDBMS PostgreSQL',
+    docs: [{ path: EV + '04_Implementacion_RDBMS.pdf', format: 'pdf', label: '04_Implementacion_RDBMS.pdf' }],
+    available: true,
+  },
+
+  'AST-29': {
+    id: 'AST-29',
+    title: 'Conexión de la Aplicación Web a `contabilidad_db`',
+    docs: [{ path: EV + '06_Conexion_Aplicacion_Web.pdf', format: 'pdf', label: '06_Conexion_Aplicacion_Web.pdf' }],
+    available: true,
+  },
 };
 
 /** Activos de interfaz. `videoFinal.available` controla el reproductor del cierre. */
@@ -250,10 +307,9 @@ export const UI_ASSETS = {
     listo: 'assets/toallin/listo.png',
   },
   videoFinal: {
-    path: 'assets/video-final.mp4',
-    available: false,
-    missingReason:
-      'El archivo `public/assets/video-final.mp4` declarado en la especificación de diseño no está presente en el repositorio. El reproductor permanece sin activarse para no simular contenido inexistente.',
+    path: 'assets/cierre.mp4',
+    available: true,
+    note: 'La especificación de diseño declara `assets/video-final.mp4`; el archivo real entregado es `assets/cierre.mp4`.',
   },
 } as const;
 

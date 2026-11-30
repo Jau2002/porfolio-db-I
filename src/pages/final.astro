@@ -1,11 +1,8 @@
 ---
 /**
- * Página final: reproductor del video de cierre.
- * El reproductor solo se activa si `UI_ASSETS.videoFinal.available` es `true`;
- * de lo contrario se muestra la nota de evidencia pendiente.
+ * Página final: reproductor del video de cierre (`assets/cierre.mp4`).
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import BobCard from '../components/BobCard.astro';
 import { AUTHOR } from '../data/types';
 import { UI_ASSETS } from '../data/assets';
 import { publicUrl } from '../lib/inline';
@@ -28,37 +25,31 @@ const video = UI_ASSETS.videoFinal;
     <section class="mt-10">
       <h2 class="mb-4 text-[1.15rem] font-semibold text-ink">Video de cierre</h2>
 
-      {
-        video.available ? (
-          <figure class="shadow-soft overflow-hidden rounded-2xl bg-black">
-            <video
-              data-final-video
-              src={publicUrl(base, video.path)}
-              controls
-              muted
-              playsinline
-              preload="metadata"
-              class="aspect-video w-full bg-black"
-            >
-              Tu navegador no admite el elemento <code class="inline-code">video</code>.
-            </video>
-            <figcaption class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <span class="text-[0.72rem] text-slate-400">{video.path}</span>
-              <button
-                type="button"
-                data-mute-toggle
-                aria-pressed="true"
-                class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[0.78rem] font-semibold text-white hover:bg-white/20"
-              >
-                <span data-mute-icon aria-hidden="true">🔇</span>
-                <span data-mute-label>Activar sonido</span>
-              </button>
-            </figcaption>
-          </figure>
-        ) : (
-          <BobCard state="PENDIENTE_DE_EVIDENCIA" label="Video de cierre · video-final.mp4" text={video.missingReason} />
-        )
-      }
+      <figure class="shadow-soft overflow-hidden rounded-2xl bg-black">
+        <video
+          data-final-video
+          src={publicUrl(base, video.path)}
+          controls
+          muted
+          playsinline
+          preload="metadata"
+          class="aspect-video w-full bg-black"
+        >
+          Tu navegador no admite el elemento <code class="inline-code">video</code>.
+        </video>
+        <figcaption class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <span class="text-[0.72rem] text-slate-400">{video.path}</span>
+          <button
+            type="button"
+            data-mute-toggle
+            aria-pressed="true"
+            class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[0.78rem] font-semibold text-white hover:bg-white/20"
+          >
+            <span data-mute-icon aria-hidden="true">🔇</span>
+            <span data-mute-label>Activar sonido</span>
+          </button>
+        </figcaption>
+      </figure>
     </section>
 
     <div class="mt-12">
